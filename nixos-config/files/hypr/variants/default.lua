@@ -1,5 +1,5 @@
 -- Variante "default" (base): vidro translúcido estilo Liquid Glass (sem refração real).
--- Blur forte + vibrancy, cantos squircle, janelas translúcidas, borda com brilho.
+-- Blur forte + vibrancy, janelas translúcidas, borda com brilho.
 -- Outras variantes partem desta: `local base = require("variants.default")` e sobrescrevem.
 -- vars  = sobrescritas de variables.lua (aplicadas ANTES do hypr-vars.lua do usuário)
 -- apply = função opcional chamada no FIM do hyprland.lua (layer rules, animações, etc.)
@@ -12,8 +12,8 @@ return {
 
         -- Janelas
         windowOpacity       = 0.82,
-        windowRounding      = 22,
-        windowRoundingPower = 3, -- cantos "squircle"
+        windowRounding      = 15, -- cantos discretos: os valores originais do Caelestia
+        windowRoundingPower = 2,
         windowBorderSize    = 1,
 
         -- Borda: brilho claro diagonal na janela ativa, quase invisível nas outras
