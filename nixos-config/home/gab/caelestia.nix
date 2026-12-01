@@ -208,6 +208,13 @@ let
         other=""
         for m in "''${active[@]}"; do [ "$m" = "$target" ] || other="$m"; done
         if printf '%s\n' "''${active[@]}" | grep -qx "$target"; then
+          # Reaplica as regras de workspace (hyprland/rules.lua só as lê ao carregar a config):
+          # sem isso 1..50 continuam presos ao monitor antigo e o Hyprland puxa os workspaces
+          # de volta para ele, travando os atalhos até voltar o principal anterior.
+          # hl.workspace_rule com o mesmo workspace substitui a regra existente.
+          rules="for i = 1, 50 do hl.workspace_rule({ workspace = tostring(i), monitor = \"$target\", persistent = i <= 10, default = i == 1 }) end"
+          [ -z "$other" ] || rules="$rules hl.workspace_rule({ workspace = \"name:ext\", monitor = \"$other\", persistent = true, default = true })"
+          hyprctl eval "$rules" >/dev/null || true
           while read -r id name; do
             if [ "$name" = ext ]; then
               [ -z "$other" ] || hyprctl dispatch "hl.dsp.workspace.move({ id = $id, monitor = \"$other\" })" >/dev/null
