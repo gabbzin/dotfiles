@@ -40,7 +40,7 @@ end
 -- Maybe set current colours to defaults
 maybe_copy(hypr .. "/scheme/default.lua", hypr .. "/scheme/current.lua")
 
--- UI variant (default | glass | ...), escolhida em runtime pelo script `ui-variant`,
+-- UI variant (default | nava | ...), escolhida em runtime pelo script `ui-variant`,
 -- que grava o nome em ~/.local/state/caelestia/ui-variant. Qualquer falha cai em "default".
 local function load_variant()
     local name = "default"

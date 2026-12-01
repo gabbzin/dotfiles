@@ -49,11 +49,8 @@ let
       { timeout = 300; idleAction = "dpms off"; returnAction = "dpms on"; }
       { timeout = 600; idleAction = [ "suspendThenHibernate" ]; inhibitWhenCharging = true; }
     ];
-  };
-
-  # Glass: superfícies do shell translúcidas (o Caelestia liga o blur do
-  # caelestia-drawers sozinho quando transparency.enabled = true).
-  glassSettings = lib.recursiveUpdate baseSettings {
+    # Visual base em vidro: superfícies do shell translúcidas (o Caelestia liga o
+    # blur do caelestia-drawers sozinho quando transparency.enabled = true).
     appearance.transparency = {
       enabled = true;
       base = 0.6;
@@ -61,16 +58,16 @@ let
     };
   };
 
+  # Cada variante nova parte da base: `nome = lib.recursiveUpdate baseSettings { ... };`
   variants = {
     default = baseSettings;
-    glass = glassSettings;
   };
 
   uiVariant = pkgs.writeShellApplication {
     name = "ui-variant";
     runtimeInputs = [ pkgs.coreutils pkgs.libnotify ];
     text = ''
-      # ui-variant [default|glass|toggle|status]
+      # ui-variant [<nome>|toggle|status]   (toggle = próxima variante, em ordem alfabética)
       # "Reseta" a interface entre variantes: grava a escolha, troca o shell.json
       # do Caelestia e recarrega o Hyprland.
       state="$HOME/.local/state/caelestia/ui-variant"
@@ -83,7 +80,16 @@ let
       cmd="''${1:-toggle}"
       case "$cmd" in
         status) echo "$current"; exit 0 ;;
-        toggle) if [ "$current" = glass ]; then new=default; else new=glass; fi ;;
+        toggle)
+          # Gira entre as variantes instaladas; se a atual não existir mais, volta à primeira.
+          mapfile -t all < <(for f in "$variants_dir"/*.json; do basename "$f" .json; done)
+          new="''${all[0]}"
+          for i in "''${!all[@]}"; do
+            if [ "''${all[$i]}" = "$current" ]; then
+              new="''${all[$(( (i + 1) % ''${#all[@]} ))]}"
+            fi
+          done
+          ;;
         *) new="$cmd" ;;
       esac
 
@@ -272,7 +278,7 @@ in
 
     # Patch versionado: % da bateria no lugar do ícone (sem chave upstream).
     package = caelestia-shell.packages.${pkgs.stdenv.hostPlatform.system}.with-cli.overrideAttrs (old: {
-      # Barra no topo na variante glass: diff nos arquivos do upstream (BarWrapper, ContentWindow,
+      # Barra no topo (todas as variantes): diff nos arquivos do upstream (BarWrapper, ContentWindow,
       # Exclusions, Interactions, Panels, Regions). Se o upstream mexer neles, o build falha
       # avisando em vez de aplicar errado; aí é só regerar o patch (ver files/caelestia/).
       patches = (old.patches or [ ]) ++ [ ../../files/caelestia/topbar.patch ];
@@ -285,7 +291,7 @@ in
 
         cp ${../../files/caelestia/BatteryStatus.qml} modules/bar/components/status/BatteryStatus.qml
 
-        # Ícone "manter acordado" (caffeine) nos status da barra. A TopBar (glass) já traz o
+        # Ícone "manter acordado" (caffeine) nos status da barra. A TopBar já traz o
         # delegate no arquivo próprio; na barra lateral o delegate entra logo após o `role: "id"`
         # (âncora de uma linha só; se o upstream mudar, --replace-fail derruba o build).
         cp ${../../files/caelestia/KeepAwakeStatus.qml} modules/bar/components/status/KeepAwakeStatus.qml
@@ -344,7 +350,11 @@ in
     dir="$HOME/.config/caelestia"
     v=default
     [ -r "$state" ] && v="$(head -n1 "$state")"
-    [ -f "$dir/variants/$v.json" ] || v=default
+    # Variante que deixou de existir (ex.: a antiga "glass") volta para default, inclusive no estado.
+    if [ ! -f "$dir/variants/$v.json" ]; then
+      v=default
+      run sh -c "printf '%s\n' default > '$state'"
+    fi
     if [ -L "$dir/shell.json" ]; then run rm -f "$dir/shell.json"; fi
     run sh -c "cat '$dir/variants/$v.json' > '$dir/shell.json'"
   '';
