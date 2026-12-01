@@ -84,17 +84,12 @@ for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
     create_bind(extend_keybind(vars.kbGoToWs, key), fn.wsaction("focus", "", i))
     create_bind(extend_keybind(vars.kbMoveWinToWs, key), fn.wsaction("move", "", i))
-    create_bind(extend_keybind(vars.kbGoToWsGroup, key), fn.wsaction("focus", "group", i))
-    create_bind(extend_keybind(vars.kbMoveWinToWsGroup, key), fn.wsaction("move", "group", i))
+    -- Grupos de 10 (Ctrl+Super+N) desativados: só existem os workspaces 1..10.
 end
 
 -- Go to workspace -1/+1
 create_bind(vars.kbPrevWs, fn.wsstep("focus", -1), repeating_unless_mouse)
 create_bind(vars.kbNextWs, fn.wsstep("focus", 1), repeating_unless_mouse)
-
--- Go to workspace group -1/+1
-create_bind(vars.kbPrevWsGroup, fn.wsstep("focus", -10), repeating_unless_mouse)
-create_bind(vars.kbNextWsGroup, fn.wsstep("focus", 10), repeating_unless_mouse)
 
 -- Move window to workspace -1/+1
 create_bind(vars.kbMoveWinToWsNext, fn.wsstep("move", 1), repeating_unless_mouse)
@@ -111,7 +106,7 @@ create_bind(vars.kbWindowGroupCycleNext, hl.dsp.group.next(), repeating)
 create_bind(vars.kbWindowGroupCyclePrev, hl.dsp.group.prev(), repeating)
 create_bind(vars.kbToggleGroup, hl.dsp.group.toggle())
 create_bind(vars.kbUngroup, hl.dsp.window.move({ out_of_group = true }))
-create_bind(vars.kbGroupLockActive, hl.dsp.group.lock_active())
+create_bind(vars.kbGroupLockActive, hl.dsp.group.lock())
 
 -- Window actions
 -- DIVERGÊNCIA NixOS (hábito do GNOME/Fedora):

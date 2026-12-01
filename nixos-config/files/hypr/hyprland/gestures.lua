@@ -8,7 +8,7 @@ hl.config({
         workspace_swipe_min_speed_to_force       = 5,
         workspace_swipe_direction_lock           = true,
         workspace_swipe_direction_lock_threshold = 10,
-        workspace_swipe_create_new               = true,
+        workspace_swipe_create_new               = false, -- só existem os workspaces 1..10
     },
 })
 
