@@ -2,20 +2,29 @@ local primary = require("utils.primary")
 
 -- Id do workspace de referência: sempre o do monitor principal, mesmo com o foco (ou o
 -- mouse) no auxiliar. Sem isso, os atalhos de workspace calculariam a partir do "ext".
+-- Só existem os workspaces numerados 1..WS_MAX. Workspaces nomeados (ex.: "ext", que cai no
+-- notebook quando o HDMI sai) vêm com id = nil no Lua: nesse caso usa o último id numérico
+-- visto, em vez de deixar os atalhos mudos.
+local WS_MAX = 10
+local last_numeric_id = 1
+
 local function base_workspace_id()
     local id = primary.active_workspace_id()
-    if id then return id end
-    local activews = hl.get_active_workspace()
-    return activews and activews.id or nil
+    if not id then
+        local activews = hl.get_active_workspace()
+        id = activews and activews.id or nil
+    end
+    if type(id) == "number" and id >= 1 and id <= WS_MAX then
+        last_numeric_id = id
+    end
+    return last_numeric_id
 end
 
-local function wsaction(action, range, i)
+local function wsaction(action, _range, i)
     return function()
         local id = base_workspace_id()
         if id then
-            local s  = (i - 1) * 10 + (id % 10)
-            local t  = math.floor((id - 1) / 10) * 10 + i
-            local z  = (range == "group") and s or t
+            local z = math.min(math.max(1, i), WS_MAX)
 
             if action == "move" then
                 return hl.dispatch(hl.dsp.window.move({ workspace = z }))
@@ -31,7 +40,7 @@ local function wsstep(action, delta)
     return function()
         local id = base_workspace_id()
         if id then
-            local z = math.max(1, id + delta)
+            local z = math.min(WS_MAX, math.max(1, id + delta))
             if action == "move" then
                 return hl.dispatch(hl.dsp.window.move({ workspace = z }))
             else
