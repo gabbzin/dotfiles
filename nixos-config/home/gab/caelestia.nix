@@ -61,6 +61,9 @@ let
   # Cada variante nova parte da base: `nome = lib.recursiveUpdate baseSettings { ... };`
   variants = {
     default = baseSettings;
+    # Nava (épico #17): por enquanto o shell é igual à base; a barra, o dock e os
+    # painéis próprios entram nos próximos sub-PRs.
+    nava = lib.recursiveUpdate baseSettings { };
   };
 
   uiVariant = pkgs.writeShellApplication {
