@@ -184,8 +184,7 @@ issues** citadas com `Closes #N` (escreva em inglês, uma por linha). É idempot
 não faz nada.
 
 **Base inicial:** enquanto não existir nenhuma tag `vX.Y.Z`, a base é **`v2.0.0`** (as tags `v1` e `v2`
-antigas não são SemVer e são ignoradas). O primeiro `feat` vira `v2.1.0`, e o épico do Nava, com
-breaking change, vira `v3.0.0`.
+antigas não são SemVer e são ignoradas). Daí em diante a base é a última tag: um `feat` sobe a minor e um breaking change sobe a major.
 
 ## 8. Antes de abrir o PR
 
