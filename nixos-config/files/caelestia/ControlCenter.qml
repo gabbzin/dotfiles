@@ -42,6 +42,10 @@ Scope {
         open = false;
     }
 
+    // Última lista aberta. Continua carregada enquanto a página faz o fade de saída
+    // (senão o conteúdo some antes da animação); é limpa quando a janela some.
+    property string lastPage: ""
+
     // Ao fechar, volta sempre para a tela principal do painel.
     onOpenChanged: {
         if (!open)
@@ -71,6 +75,11 @@ Scope {
     Connections {
         target: pages
 
+        function onCurrentNameChanged(): void {
+            if (pages.currentName !== "")
+                root.lastPage = pages.currentName;
+        }
+
         // "Abrir configurações" no popout de Bluetooth: troca o painel pelo Nexus.
         function onDetachRequested(mode: string): void {
             root.close();
@@ -96,8 +105,19 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
+        // Altura fixa: animar o tamanho da janela redimensiona a superfície Wayland a cada
+        // quadro (era isso que travava). A janela fica transparente e só o painel recebe
+        // clique (mask); quem anima é o retângulo de dentro.
         implicitWidth: panel.implicitWidth
-        implicitHeight: panel.implicitHeight
+        implicitHeight: Math.round((root.screen?.height ?? 1080) * 0.8)
+        mask: Region {
+            item: panel
+        }
+
+        onVisibleChanged: {
+            if (!visible)
+                root.lastPage = "";
+        }
 
         HyprlandFocusGrab {
             active: root.open
@@ -110,6 +130,8 @@ Scope {
 
             readonly property int padding: Tokens.padding.large
 
+            anchors.top: parent.top
+            anchors.right: parent.right
             focus: true
             implicitWidth: Tokens.sizes.bar.networkWidth + padding * 2
             implicitHeight: (pages.currentName === "" ? main.implicitHeight : sub.implicitHeight) + padding * 2
@@ -148,12 +170,20 @@ Scope {
             ColumnLayout {
                 id: main
 
-                visible: pages.currentName === ""
+                // Troca de página com fade, junto com a animação de altura do painel.
+                opacity: pages.currentName === "" ? 1 : 0
+                visible: opacity > 0
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: panel.padding
                 spacing: Tokens.spacing.medium
+
+                Behavior on opacity {
+                    NavaAnim {
+                        duration: 200
+                    }
+                }
 
                 GridLayout {
                     Layout.fillWidth: true
@@ -260,12 +290,19 @@ Scope {
             ColumnLayout {
                 id: sub
 
-                visible: pages.currentName !== ""
+                opacity: pages.currentName !== "" ? 1 : 0
+                visible: opacity > 0
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: panel.padding
                 spacing: Tokens.spacing.small
+
+                Behavior on opacity {
+                    NavaAnim {
+                        duration: 200
+                    }
+                }
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -279,7 +316,7 @@ Scope {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: pages.currentName === "bluetooth" ? "Bluetooth" : "Wi-Fi"
+                        text: root.lastPage === "bluetooth" ? "Bluetooth" : "Wi-Fi"
                         font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
                     }
                 }
@@ -289,8 +326,10 @@ Scope {
                 Loader {
                     id: networkList
 
-                    active: pages.currentName === "network" || pages.currentName === "wirelesspassword"
-                    visible: pages.currentName === "network"
+                    // Assíncrono: montar a lista de redes no mesmo quadro do clique travava a animação.
+                    asynchronous: true
+                    active: root.lastPage === "network" || root.lastPage === "wirelesspassword"
+                    visible: root.lastPage === "network"
                     Layout.fillWidth: true
 
                     sourceComponent: BarPopouts.Network {
@@ -300,7 +339,8 @@ Scope {
                 }
 
                 Loader {
-                    active: pages.currentName === "wirelesspassword"
+                    asynchronous: true
+                    active: root.lastPage === "wirelesspassword"
                     Layout.fillWidth: true
 
                     sourceComponent: BarPopouts.WirelessPassword {
@@ -310,7 +350,8 @@ Scope {
                 }
 
                 Loader {
-                    active: pages.currentName === "bluetooth"
+                    asynchronous: true
+                    active: root.lastPage === "bluetooth"
                     Layout.fillWidth: true
 
                     sourceComponent: BarPopouts.Bluetooth {
