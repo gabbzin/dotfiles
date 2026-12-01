@@ -1,6 +1,8 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
 // Barra horizontal no topo, usada em todas as variantes (ver services/UiVariant.qml).
 // Logo, workspaces, título da janela, bandeja, ícones de status, relógio e power.
+// No Nava (UiVariant.nava): logo e app à esquerda, workspaces no centro da tela e
+// bandeja, status e relógio à direita; sem o power (ele vai para o Control Center).
 // Os popouts (rede, bluetooth, bateria, áudio, bandeja, janela ativa) descem da barra:
 // checkPopout(x) é chamado pelo Interactions com a posição horizontal do ponteiro.
 pragma ComponentBehavior: Bound
@@ -27,6 +29,7 @@ Item {
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
 
+    readonly property bool nava: UiVariant.nava
     readonly property color statusColour: Colours.palette.m3secondary
 
     readonly property string windowTitle: {
@@ -98,6 +101,7 @@ Item {
         }
 
         TopWorkspaces {
+            visible: !root.nava // no Nava ficam centralizadas, fora do RowLayout
             Layout.alignment: Qt.AlignVCenter
             screen: root.screen
         }
@@ -106,6 +110,8 @@ Item {
             id: titleText
 
             Layout.fillWidth: true
+            // No Nava o título para antes das workspaces centralizadas (elide em vez de passar por baixo).
+            Layout.maximumWidth: root.nava ? Math.max(0, centerWorkspaces.x - parent.x - x - Tokens.spacing.large) : Number.POSITIVE_INFINITY
             Layout.alignment: Qt.AlignVCenter
             text: root.windowTitle
             color: Colours.palette.m3primary
@@ -124,6 +130,12 @@ Item {
                         root.openPopout("activewindow", () => titleText.mapToItem(root, Math.min(titleText.implicitWidth, titleText.width) / 2, 0).x);
                 }
             }
+        }
+
+        // No Nava o título tem largura máxima; o espaço que sobra empurra o resto para a direita.
+        Item {
+            visible: root.nava
+            Layout.fillWidth: true
         }
 
         // Bandeja do sistema
@@ -251,9 +263,20 @@ Item {
         }
 
         Power {
+            visible: !root.nava
             Layout.alignment: Qt.AlignVCenter
             screenState: root.screenState
         }
+    }
+
+    // Workspaces no centro exato da barra (só no Nava). Ficam fora do RowLayout porque
+    // o centro do layout depende da largura dos itens dos lados.
+    TopWorkspaces {
+        id: centerWorkspaces
+
+        visible: root.nava
+        anchors.centerIn: parent
+        screen: root.screen
     }
 
     // Envolve cada ícone de status com o nome do popout correspondente (igual ao StatusIcons.qml).
