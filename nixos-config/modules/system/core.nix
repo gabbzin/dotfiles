@@ -123,6 +123,16 @@
     nix-direnv.enable = true;
   };
 
+  # Steam (Radeon 680M: Mesa/RADV, sem nada de NVIDIA). O módulo já liga
+  # hardware.graphics.enable32Bit e hardware.steam-hardware, e o pipewire.alsa
+  # de 32 bits. Heroic continua no home/gab/packages.nix para jogos da Epic/GOG.
+  programs.steam = {
+    enable = true;
+    remotePlay.openFirewall = true;
+    dedicatedServer.openFirewall = true;
+    localNetworkGameTransfers.openFirewall = true;
+  };
+
   
   fonts.packages = with pkgs; [
     material-symbols

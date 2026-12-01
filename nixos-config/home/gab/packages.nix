@@ -20,6 +20,7 @@
     code-cursor
     prisma-engines
     biome
+    rustdesk-flutter
     ventoy
     unzip
     mission-center
