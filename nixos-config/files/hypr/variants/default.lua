@@ -46,6 +46,8 @@ return {
         -- estática aqui evita o painel ficar sem blur depois de trocar de variante.
         hl.layer_rule({ match = { namespace = "caelestia-drawers" }, blur = true, ignore_alpha = 0.3 })
         hl.layer_rule({ match = { namespace = "launcher" }, blur = true, ignore_alpha = 0.3 })
+        -- Seletor de IDE (Super + I): vidro, e a animação fica com o QML
+        hl.layer_rule({ match = { namespace = "caelestia-idepicker" }, blur = true, ignore_alpha = 0.3, no_anim = true })
 
         -- Animações mais fluidas, com leve overshoot
         hl.curve("baseSpring", { type = "bezier", points = { { 0.34, 1.25 }, { 0.64, 1 } } })

@@ -58,6 +58,18 @@ let
     };
   };
 
+  # Seletor de IDE (Super + I, #25). A ordem vira o atalho numérico (1, 2, 3...).
+  # `icon` é o nome do ícone do tema (o mesmo do Icon= do .desktop).
+  vscodeProfiles = [ "Frontend" "Full Stack TS" ];
+  idePicker =
+    [ { name = "VS Code"; icon = "vscode"; command = [ "code" ]; } ]
+    ++ map (p: { name = "VS Code · ${p}"; icon = "vscode"; command = [ "code" "--profile" p ]; }) vscodeProfiles
+    ++ [
+      { name = "Zed"; icon = "zed"; command = [ "zeditor" ]; }
+      { name = "Cursor"; icon = "cursor"; command = [ "cursor" ]; }
+      { name = "Neovim"; icon = "nvim"; command = [ "kitty" "nvim" ]; }
+    ];
+
   # Cada variante nova parte da base: `nome = lib.recursiveUpdate baseSettings { ... };`
   variants = {
     default = baseSettings;
@@ -330,6 +342,15 @@ in
         import qs.modules.controlcenter' \
           --replace-fail '    AreaPicker {}' '    AreaPicker {}
             ControlCenter {}'
+
+        # Seletor de IDE (#25), nas duas variantes: Super + I chama caelestia:idePicker.
+        mkdir -p modules/idepicker
+        cp ${../../files/caelestia/IdePicker.qml} modules/idepicker/IdePicker.qml
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.controlcenter' 'import qs.modules.controlcenter
+        import qs.modules.idepicker' \
+          --replace-fail '    ControlCenter {}' '    ControlCenter {}
+            IdePicker {}'
       '';
     });
 
@@ -339,6 +360,7 @@ in
   # shell.json deixa de ser symlink da store: vira arquivo gravável escolhido por variante.
   xdg.configFile = {
     "caelestia/shell.json".enable = lib.mkForce false;
+    "caelestia/ide-picker.json".text = builtins.toJSON idePicker;
   } // lib.mapAttrs' (name: settings:
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
