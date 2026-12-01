@@ -5,12 +5,15 @@ Caelestia (Quickshell/QML). Idioma do repo: português (commits, PRs, comentári
 
 ## Regras de trabalho
 
-- **Leia e siga o [CONTRIBUTING.md](CONTRIBUTING.md)**: branch → Conventional Commits →
-  PR para a `main` com título no mesmo padrão. Nunca commite direto na `main`.
+- **Leia e siga o [CONTRIBUTING.md](CONTRIBUTING.md)** (mesmo fluxo do axon): branch a partir da
+  **`developer`** → Conventional Commits → PR para a `developer` (Squash) com título no mesmo padrão.
+  A `main` só recebe a promoção `developer` → `main` (Merge commit) ou uma `hotfix/*`. Nunca commite
+  direto na `developer` nem na `main`, e nunca mergeie sem o Gabriel pedir.
+- Iniciativa de vários PRs interdependentes (ex.: o Nava): sub-PRs apontando para a `epic/<nome>`.
 - Um assunto por PR. Variante nova, componente novo do shell e atualização de
   `flake.lock` vão em PRs separados.
-- Não edite `CHANGELOG.md`, `version.txt` nem `.release-please-manifest.json`
-  (são do release-please).
+- Versão e release são automáticos (`promote.yml` / `release.yml`): não crie tags à mão.
+- Ative o hook de commit no clone: `git config core.hooksPath .githooks`.
 - Quando o Gabriel estiver aprendendo algo (QML, Nix novo, etc.), prefira explicar e
   revisar o código dele em vez de entregar pronto, a menos que ele peça o código.
 
