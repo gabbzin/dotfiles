@@ -146,6 +146,31 @@ Scope {
                 event.accepted = true;
             }
 
+            // Realce único que desliza até a linha escolhida. Antes cada linha animava a
+            // própria cor, e a troca piscava duas linhas ao mesmo tempo.
+            StyledRect {
+                id: highlight
+
+                readonly property Item target: rows.count > 0 ? rows.itemAt(Math.min(root.current, rows.count - 1)) : null
+
+                visible: target !== null
+                x: list.x
+                y: list.y + (target?.y ?? 0)
+                implicitWidth: list.width
+                implicitHeight: target?.height ?? 0
+                radius: Tokens.rounding.medium
+                color: Colours.palette.m3secondaryContainer
+
+                // Com o card invisível (ao abrir), pula direto para a 1ª linha em vez de deslizar.
+                Behavior on y {
+                    enabled: card.opacity > 0
+
+                    PickerAnim {
+                        duration: 200
+                    }
+                }
+            }
+
             ColumnLayout {
                 id: list
 
@@ -164,6 +189,8 @@ Scope {
                 }
 
                 Repeater {
+                    id: rows
+
                     model: root.entries
 
                     StyledRect {
@@ -176,13 +203,11 @@ Scope {
                         Layout.fillWidth: true
                         implicitHeight: 44
                         radius: Tokens.rounding.medium
-                        color: selected ? Colours.palette.m3secondaryContainer : "transparent"
-
-                        Behavior on color {
-                            CAnim {}
-                        }
+                        color: "transparent"
 
                         StateLayer {
+                            // Sem o fundo de hover: o mouse já move o realce (onEntered).
+                            stateOpacity: 0
                             color: Colours.palette.m3onSurface
                             onEntered: root.current = item.index
                             onClicked: root.launch(item.index)
@@ -204,6 +229,14 @@ Scope {
                                 text: item.modelData.name
                                 color: item.selected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
                                 elide: Text.ElideRight
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 200
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: [0.2, 0.8, 0.2, 1, 1, 1]
+                                    }
+                                }
                             }
 
                             // Atalho numérico (só os 9 primeiros)
