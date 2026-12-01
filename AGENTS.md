@@ -1,0 +1,38 @@
+# Instruções para agentes
+
+Dotfiles pessoais do Gabriel: NixOS (flake) + Hyprland (config em Lua) + shell
+Caelestia (Quickshell/QML). Idioma do repo: português (commits, PRs, comentários).
+
+## Regras de trabalho
+
+- **Leia e siga o [CONTRIBUTING.md](CONTRIBUTING.md)**: branch → Conventional Commits →
+  PR para a `main` com título no mesmo padrão. Nunca commite direto na `main`.
+- Um assunto por PR. Variante nova, componente novo do shell e atualização de
+  `flake.lock` vão em PRs separados.
+- Não edite `CHANGELOG.md`, `version.txt` nem `.release-please-manifest.json`
+  (são do release-please).
+- Quando o Gabriel estiver aprendendo algo (QML, Nix novo, etc.), prefira explicar e
+  revisar o código dele em vez de entregar pronto, a menos que ele peça o código.
+
+## Onde fica o quê
+
+| Caminho | Conteúdo |
+|---|---|
+| `nixos-config/` | **a configuração ativa** (flake). Veja o README dela |
+| `nixos-config/files/hypr/` | Lua do Hyprland; `variants/<nome>.lua` = variantes de UI |
+| `nixos-config/files/caelestia/` | QML e `topbar.patch` aplicados sobre o Caelestia |
+| `nixos-config/home/gab/` | módulos home-manager (`caelestia.nix` define as variantes do shell e o script `ui-variant`) |
+| `fish/`, `kitty/`, `hyprland/`, `zed/`, `vscode/`, `applications/` (raiz) | dotfiles antigos, pré-NixOS, mantidos para resgate. Não são aplicados |
+
+## Armadilhas conhecidas
+
+- Sempre `nixos-rebuild ... --flake ~/dotfiles/nixos-config`. Não existe `/etc/nixos`.
+- `hardware-configuration.nix` é gerado; só muda via `nixos-generate-config`.
+- Variantes de UI: a base é `default` (vidro). Uma variante nova faz
+  `require("variants.default")` e **copia** `vars` antes de sobrescrever, porque o
+  `require` devolve a tabela em cache e alterá-la muda a base. No Nix:
+  `lib.recursiveUpdate baseSettings { ... }`.
+- O `topbar.patch` é aplicado sobre o fonte do `caelestia-shell`. Se o build falhar
+  depois de atualizar o input, o patch precisa ser regerado (ver README).
+- Gradiente de borda em Lua é tabela (`{ colors = {...}, angle = 45 }`), não a string
+  do hyprlang.
