@@ -113,7 +113,7 @@ return {
     -- Apps
     kbTerminal                 = "SUPER + T",
     kbBrowser                  = "SUPER + W",
-    kbEditor                   = "SUPER + C",
+    kbEditor                   = "SUPER + I", -- o Super + C abre o Control Center no Nava
     kbFileExplorer             = "SUPER + E",
     kbAudioSettings            = "CTRL + ALT + V",
 

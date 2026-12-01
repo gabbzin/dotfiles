@@ -165,6 +165,10 @@ create_bind(vars.kbTodoWs, fn.toggle("todo"))
 create_bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))
 create_bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser))
 create_bind(vars.kbEditor, hl.dsp.exec_cmd(vars.editor))
+-- Control Center: só nas variantes que definem o atalho (hoje, o Nava)
+if vars.kbControlCenter then
+    create_bind(vars.kbControlCenter, hl.dsp.global("caelestia:controlCenter"))
+end
 create_bind(vars.kbFileExplorer, hl.dsp.exec_cmd(vars.fileExplorer))
 create_bind(vars.kbAudioSettings, hl.dsp.exec_cmd(vars.audioSettings))
 

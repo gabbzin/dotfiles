@@ -320,6 +320,16 @@ in
         # O wallpaper usava Screens.screens (já filtrada por `enabled`); passa a usar todas as telas.
         substituteInPlace modules/background/Background.qml \
           --replace-fail "model: Screens.screens.filter(" "model: Quickshell.screens.filter("
+
+        # Control Center do Nava (#10): módulo novo, registrado no shell.qml. Só abre pelo atalho
+        # global caelestia:controlCenter, que só o Nava liga (kbControlCenter no nava.lua).
+        mkdir -p modules/controlcenter
+        cp ${../../files/caelestia/ControlCenter.qml} modules/controlcenter/ControlCenter.qml
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.lock' 'import qs.modules.lock
+        import qs.modules.controlcenter' \
+          --replace-fail '    AreaPicker {}' '    AreaPicker {}
+            ControlCenter {}'
       '';
     });
 
