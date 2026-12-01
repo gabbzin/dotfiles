@@ -1,5 +1,5 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/components/ no build).
-// Workspaces horizontais para a barra do topo (variante glass). Mesma seleção de
+// Workspaces horizontais para a barra do topo (todas as variantes). Mesma seleção de
 // workspaces do Workspaces.qml original, mas como "pílulas": a ativa fica alongada.
 pragma ComponentBehavior: Bound
 

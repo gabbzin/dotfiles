@@ -34,7 +34,7 @@ avisando: regerar o patch contra o fonte novo (ver abaixo).
 
 ## Variantes de UI (sem rebuild)
 ```bash
-ui-variant default|glass|toggle|status   # visual: blur, opacidade, bordas, transparência do shell
+ui-variant <nome>|toggle|status        # visual: blur, opacidade, bordas, animações (default = vidro)
 ui-primary all|<monitor>|toggle|status   # monitor principal (o outro vira auxiliar, só apps)
 ```
 - Estado em `~/.local/state/caelestia/ui-variant` e `~/.config/caelestia/monitors/<monitor>/shell.json`.

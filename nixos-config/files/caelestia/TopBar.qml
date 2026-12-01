@@ -1,5 +1,5 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
-// Barra horizontal no topo, usada na variante "glass" (ver services/UiVariant.qml).
+// Barra horizontal no topo, usada em todas as variantes (ver services/UiVariant.qml).
 // Logo, workspaces, título da janela, bandeja, ícones de status, relógio e power.
 // Os popouts (rede, bluetooth, bateria, áudio, bandeja, janela ativa) descem da barra:
 // checkPopout(x) é chamado pelo Interactions com a posição horizontal do ponteiro.
