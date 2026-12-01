@@ -20,8 +20,8 @@
      readonly property int padding: Math.max(Tokens.padding.small, Config.border.thickness)
      readonly property int contentWidth: Tokens.sizes.bar.innerWidth + padding * 2
 -    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? contentWidth : Config.border.thickness
-+    // Barra do topo mais fina que a lateral: só a altura dos itens (40px), sem o padding extra.
-+    readonly property int contentHeight: Tokens.sizes.bar.innerWidth
++    // Barra do topo mais fina que a lateral: só a altura dos itens (40px), sem o padding extra; no Nava, 80% (32px).
++    readonly property int contentHeight: UiVariant.nava ? Math.round(Tokens.sizes.bar.innerWidth * 0.8) : Tokens.sizes.bar.innerWidth
 +    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? (onTop ? contentHeight : contentWidth) : Config.border.thickness
      readonly property bool shouldBeVisible: !fullscreen && !disabled && (Config.bar.persistent || screenState.bar || isHovered)
      property bool isHovered
