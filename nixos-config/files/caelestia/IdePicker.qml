@@ -80,7 +80,15 @@ Scope {
 
         name: "idepicker"
         screen: root.screen
-        visible: root.open || card.opacity > 0
+
+        // A janela fica sempre mapeada (transparente e sem clique quando fechada).
+        // Se ela só nascesse ao abrir, o compositor levaria alguns quadros para mostrá-la
+        // e esse começo da animação se perdia: o seletor "pulava" em vez de crescer.
+        visible: true
+        mask: Region {
+            width: root.open ? win.width : 0
+            height: root.open ? win.height : 0
+        }
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
