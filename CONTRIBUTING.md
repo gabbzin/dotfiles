@@ -29,7 +29,7 @@ BREAKING CHANGE: opcional, descreve o que quebra
 | `feat` | funcionalidade ou visual novo (variante, atalho, componente do shell) | minor |
 | `fix` | corrige algo quebrado | patch |
 | `perf` | mais rápido/leve sem mudar comportamento | patch |
-| `refactor` | reorganiza sem mudar o resultado | não gera release |
+| `refactor` | reorganiza sem mudar o resultado | patch (aparece no changelog) |
 | `docs` | README, CONTRIBUTING, comentários | não gera release |
 | `style` | formatação (stylua, nixfmt) | não gera release |
 | `chore` | manutenção (atualizar `flake.lock`, limpar arquivos) | não gera release |
