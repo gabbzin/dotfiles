@@ -1,6 +1,6 @@
 -- Variante "nava": parte da base (vidro) e muda três coisas:
 --   * vidro mais "leitoso" (blur maior e mais vibrancy);
---   * squircle mais marcado;
+--   * cantos menos arredondados que a base;
 --   * um movimento só, calmo: a curva `nava` em todas as animações, sem overshoot.
 local base = require("variants.default")
 
@@ -15,9 +15,9 @@ end
 vars.blurSize            = 14
 vars.windowOpacity       = 0.80
 
--- Squircle mais marcado
-vars.windowRounding      = 24
-vars.windowRoundingPower = 4
+-- Cantos discretos: os valores originais do Caelestia (a base em vidro usa 22/3)
+vars.windowRounding      = 15
+vars.windowRoundingPower = 2
 
 return {
     vars = vars,
