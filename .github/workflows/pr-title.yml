@@ -1,0 +1,41 @@
+name: PR Title
+
+# Valida o titulo do PR no padrao Conventional Commits (a mesma regex do hook .husky/commit-msg).
+# Na developer o merge e Squash com o titulo do PR como mensagem; por isso o titulo vira o historico
+# e o gatilho do versionamento automatico (release.yml). Vale para PRs para epic/*, developer e main.
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: PR Title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Valida o titulo do PR (Conventional Commits)
+        env:
+          # Sempre via env: nunca interpolar o titulo (conteudo de terceiros) direto no script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          regex='^(feat|fix|perf|refactor|docs|style|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .{3,}$'
+          if printf '%s\n' "$PR_TITLE" | grep -Eq "$regex"; then
+            echo "Titulo valido: $PR_TITLE"
+            exit 0
+          fi
+          echo "::error title=Titulo do PR fora do padrao::O titulo precisa seguir Conventional Commits: tipo(escopo opcional)!: descricao"
+          {
+            echo "Titulo recebido: $PR_TITLE"
+            echo ""
+            echo "Formato esperado: tipo(escopo opcional)!: descricao"
+            echo "Tipos aceitos: feat, fix, perf, refactor, docs, style, test, build, ci, chore, revert"
+            echo "Exemplos: 'feat: #123 suporte a notificacoes', 'fix(auth): corrige cookie', 'feat!: altera payload'"
+            echo ""
+            echo "Como corrigir: abra o PR, clique em 'Edit' ao lado do titulo, ajuste e salve."
+            echo "A validacao roda de novo sozinha apos a edicao."
+            echo "Guia: https://github.com/gabbzin/dotfiles/blob/main/CONTRIBUTING.md"
+          } >&2
+          exit 1

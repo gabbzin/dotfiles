@@ -1,0 +1,28 @@
+name: Origem
+
+# PR para a main so pode vir da developer (promocao) ou de uma hotfix/*. Mesmo check do axon-backend
+# (la ele mora no test.yml). Guia: CONTRIBUTING.md.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  origem:
+    name: Origem
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Exige que o PR para a main venha da developer ou de uma hotfix/*
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          case "$HEAD_REF" in
+            developer|hotfix/*) ;;
+            *)
+              echo "::error title=Origem invalida::PR para a main deve vir da developer ou de uma hotfix/*, nao de '$HEAD_REF'. Abra o PR para a developer."
+              exit 1
+              ;;
+          esac

@@ -1,0 +1,153 @@
+name: promote
+
+# Depois que algo entra na developer, abre (ou atualiza) o PR developer -> main com o resumo da promocao
+# agrupado por categoria, as issues que ele fecha e a previa da proxima versao SemVer.
+# O PR NAO tem auto-merge: a developer e homologada e o merge na main e manual, com Merge commit.
+# Ao mergear, o release.yml cria a tag, publica o Release e fecha as issues.
+on:
+  push:
+    branches: [developer]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Abre ou atualiza o PR developer -> main
+        run: |
+          set -uo pipefail
+          nl=$'\n'
+          BASE_VERSION="2.0.0"
+
+          ahead=$(gh api "repos/$GH_REPO/compare/main...developer" --jq .ahead_by | head -n 1)
+          if [ "$ahead" = "0" ]; then
+            echo "developer nao tem nada novo para promover"
+            exit 0
+          fi
+
+          # Commits que ainda nao estao na main, sem os de merge (equivale ao --no-merges do release.yml).
+          # Cada commit ganha o tipo (Conventional Commits) e a categoria usada no resumo.
+          commits="$RUNNER_TEMP/commits.json"
+          gh api "repos/$GH_REPO/compare/main...developer" --paginate \
+            --jq '.commits[] | select((.parents | length) < 2) | {assunto: (.commit.message | split("\n")[0]), mensagem: .commit.message}' \
+            | jq -s 'map(. + {tipo: ((.assunto | capture("^(?<t>[a-z]+)(\\([^)]*\\))?!?:") | .t) // "outro")})
+                     | map(. + {categoria: (if .tipo == "feat" then "feat"
+                                            elif .tipo == "fix" then "fix"
+                                            elif (.tipo | IN("refactor", "perf", "revert")) then "refactor"
+                                            else "manutencao" end)})' > "$commits"
+
+          numero=$(gh pr list --base main --head developer --state open --json number --jq '.[0].number // empty')
+          labels=""
+          if [ -n "$numero" ]; then
+            labels=$(gh pr view "$numero" --json labels --jq '.labels[].name')
+          fi
+
+          # ---------- categorias ----------
+          secao() { # $1 titulo, $2 categoria
+            local itens
+            itens=$(jq -r --arg c "$2" '.[] | select(.categoria == $c) | "- " + .assunto' "$commits")
+            if [ -n "$itens" ]; then
+              printf '### %s\n\n%s' "$1" "$itens"
+            fi
+          }
+          resumo=""
+          for par in "✨ Features|feat" "🐛 Correções|fix" "♻️ Refatorações e Performance|refactor" "🔧 Manutenção e Documentação|manutencao"; do
+            bloco=$(secao "${par%|*}" "${par#*|}")
+            if [ -n "$bloco" ]; then resumo="$resumo$bloco$nl$nl"; fi
+          done
+          if [ -z "$resumo" ]; then resumo="_Só commits de merge nesta promoção._$nl"; fi
+
+          # ---------- issues que a promocao fecha ----------
+          # O "Closes #N" do PR de feature nao vale (ele mergeou na developer, nao na branch padrao), entao
+          # repete aqui. Numeros de PR saem da 1a linha E do corpo dos commits: "pull request #N", "(#N)"
+          # e "sub-PR #N" (commit squashado de epic/*). Aceita palavras em ingles e em portugues.
+          re_fecha='(close[sd]?|fix(e[sd])?|resolve[sd]?|fecha(r|m|do|da)?|corrige) ([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+'
+          re_ref='([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+$'
+          re_pr='(pull request #|\(#|sub-pr #)[0-9]+'
+          lista="$RUNNER_TEMP/fechamentos.txt"
+          : > "$lista"
+          for pr in $(jq -r '.[].mensagem' "$commits" | grep -oiE "$re_pr" | grep -oE '[0-9]+' | sort -un); do
+            gh pr view "$pr" --json body --jq .body 2> /dev/null | grep -oiE "$re_fecha" | grep -oE "$re_ref" \
+              | while read -r ref; do echo "$ref #$pr"; done >> "$lista" || true
+          done
+          sort -u -k1,1 "$lista" -o "$lista"
+          fechamentos=""
+          while read -r ref origem; do
+            fechamentos="$fechamentos- Closes $ref (via $origem)${nl}"
+          done < "$lista"
+          if [ -z "$fechamentos" ]; then fechamentos="_Nenhuma issue encontrada nos PRs desta promoção._${nl}"; fi
+
+          # ---------- previa da proxima versao (mesma regra do release.yml) ----------
+          last_tag=$(gh api "repos/$GH_REPO/git/matching-refs/tags/v" --paginate --jq '.[].ref | sub("^refs/tags/"; "")' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ -n "$last_tag" ]; then base="${last_tag#v}"; else base="$BASE_VERSION"; fi
+          has_label() { printf '%s\n' "$labels" | grep -qxF "$1"; }
+          subjects="$RUNNER_TEMP/assuntos.txt"
+          messages="$RUNNER_TEMP/mensagens.txt"
+          jq -r '.[].assunto' "$commits" > "$subjects"
+          jq -r '.[].mensagem' "$commits" > "$messages"
+          semver_next() {
+            local base="$1" subjects="$2" messages="$3" major minor patch bump=""
+            IFS=. read -r major minor patch <<< "$base"
+            if has_label release:skip; then echo skip; return 0; fi
+            if has_label release:major; then bump="major"
+            elif has_label release:minor; then bump="minor"
+            elif has_label release:patch; then bump="patch"
+            elif grep -Eq '^[a-z]+(\([^)]+\))?!:' "$subjects" || grep -Eq '^BREAKING[ -]CHANGE:' "$messages"; then
+              # Em 0.x um breaking change so sobe a minor; a v1.0.0 vem com a label release:major.
+              if [ "$major" -eq 0 ]; then bump="minor"; else bump="major"; fi
+            elif grep -Eq '^feat(\([^)]+\))?:' "$subjects"; then bump="minor"
+            elif grep -Eq '^(fix|perf|refactor|revert)(\([^)]+\))?:' "$subjects"; then bump="patch"
+            fi
+            case "$bump" in
+              major) echo "major $((major + 1)).0.0" ;;
+              minor) echo "minor $major.$((minor + 1)).0" ;;
+              patch) echo "patch $major.$minor.$((patch + 1))" ;;
+              *) echo skip ;;
+            esac
+          }
+          resultado=$(semver_next "$base" "$subjects" "$messages")
+          if [ "$resultado" = skip ]; then
+            previa="**Nenhuma tag nova** será criada: só há mudanças sem impacto de versão (\`chore\`, \`docs\`, \`ci\`, \`test\`, \`style\`, \`build\`) ou o PR tem a label \`release:skip\`."
+          else
+            previa="**Próxima versão (prévia): \`v${resultado#* }\`** (bump \`${resultado%% *}\`)"
+          fi
+          if [ -n "$last_tag" ]; then base_txt="\`$last_tag\`"; else base_txt="\`v$BASE_VERSION\` (ainda não há tag \`v*.*.*\`)"; fi
+
+          corpo="PR de promoção \`developer\` → \`main\`, mantido por automação a cada push na \`developer\`.
+
+          ## 📦 O que entra
+          ${nl}${resumo}
+          ## 🔖 Versão (SemVer)
+
+          ${previa}
+          Base: ${base_txt}. Em \`0.x\`, breaking change sobe só a \`minor\`; a \`v1.0.0\` exige a label \`release:major\`.
+
+          Labels opcionais neste PR (valem no momento do merge): \`release:major\`, \`release:minor\`, \`release:patch\` (forçam o bump) e \`release:skip\` (não cria tag nem release). A prévia é recalculada no próximo push na \`developer\`.
+
+          ## ✅ Issues que fecham ao mergear na main
+          ${nl}${fechamentos}
+          ## ⚠️ Merge manual
+
+          Este PR **não faz auto-merge**. Homologue na \`developer\` e faça o merge na \`main\` usando **Merge commit** (nunca Squash). Ao mergear, o workflow \`release\` cria a tag, publica o GitHub Release e fecha as issues acima.
+
+          Guia: https://github.com/gabbzin/dotfiles/blob/main/CONTRIBUTING.md"
+
+          if [ -z "$numero" ]; then
+            printf '%s\n' "$corpo" > "$RUNNER_TEMP/corpo.md"
+            gh pr create --base main --head developer --title "chore: promove developer para main" --body-file "$RUNNER_TEMP/corpo.md"
+          else
+            printf '%s\n' "$corpo" > "$RUNNER_TEMP/corpo.md"
+            gh pr edit "$numero" --body-file "$RUNNER_TEMP/corpo.md"
+          fi

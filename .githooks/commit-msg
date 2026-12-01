@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# Valida a primeira linha da mensagem de commit no padrao Conventional Commits (copia do axon, sem Husky).
+# Ativar uma vez no clone: git config core.hooksPath .githooks
+# Sem dependencias: so sh + grep. O titulo do PR e validado pela mesma regex (workflow "PR Title").
+# Guia completo: CONTRIBUTING.md
+
+mensagem_arquivo="$1"
+
+# Primeira linha real: ignora comentarios (#), linhas em branco e o \r de editores do Windows.
+primeira_linha=$(grep -v '^#' "$mensagem_arquivo" | tr -d '\r' | grep -m 1 -v '^[[:space:]]*$')
+
+# Mensagem vazia: o proprio git aborta o commit.
+[ -z "$primeira_linha" ] && exit 0
+
+# Mensagens geradas pelo git (merge, revert, fixup/squash do rebase --autosquash) passam direto.
+case "$primeira_linha" in
+  "Merge "* | 'Revert "'* | "fixup! "* | "squash! "*) exit 0 ;;
+esac
+
+regex='^(feat|fix|perf|refactor|docs|style|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .{3,}$'
+
+if printf '%s\n' "$primeira_linha" | grep -Eq "$regex"; then
+  exit 0
+fi
+
+{
+  echo ""
+  echo "✖ Mensagem de commit fora do padrão Conventional Commits."
+  echo ""
+  echo "  Primeira linha recebida: $primeira_linha"
+  echo ""
+  echo "  Formato esperado:  tipo(escopo opcional)!: descrição"
+  echo "  Tipos aceitos:     feat, fix, perf, refactor, docs, style, test, build, ci, chore, revert"
+  echo "  A descrição precisa ter ao menos 3 caracteres, separada do tipo por \": \"."
+  echo ""
+  echo "  Exemplos válidos:"
+  echo "    feat: #123 suporte a notificações por e-mail"
+  echo "    fix(auth): corrige expiração do cookie de sessão"
+  echo "    feat!: altera o payload de agendamento (breaking change)"
+  echo "    chore: atualiza dependências"
+  echo ""
+  echo "  Guia: CONTRIBUTING.md"
+  echo ""
+} >&2
+exit 1

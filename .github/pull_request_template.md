@@ -1,5 +1,4 @@
-<!-- Título do PR no padrão Conventional Commits: tipo(escopo): descrição
-     (o merge é squash e o título vira o commit na main). Ver CONTRIBUTING.md -->
+<!-- Título: tipo(escopo): #N descrição (Conventional Commits). Base: developer (ou epic/*). Ver CONTRIBUTING.md -->
 
 ## O que muda
 
@@ -7,10 +6,14 @@
 ## Por quê
 
 
+## Issues vinculadas
+<!-- Uma por linha, em inglês. Em PR de épico, liste também os sub-PRs (Sub-PR #N). -->
+Closes #
+
 ## Como testar
 - [ ] `sudo nixos-rebuild build --flake ~/dotfiles/nixos-config#nixos`
 - [ ] 
 
 ## Quebra algo?
-<!-- Se exigir ação manual depois do rebuild, use `!` no título e descreva aqui. -->
+<!-- Se muda o uso do sistema (atalho, app padrão, layout), use `!` no título e descreva aqui. -->
 Não.
