@@ -379,7 +379,7 @@ Scope {
                         AnimatedImage {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: root.config.cat !== "off"
-                            height: 40
+                            height: 48
                             width: visible ? implicitWidth * height / Math.max(implicitHeight, 1) : 0
                             fillMode: AnimatedImage.PreserveAspectFit
                             asynchronous: true

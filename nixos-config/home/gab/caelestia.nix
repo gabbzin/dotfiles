@@ -69,7 +69,8 @@ let
     pinned = [ "brave-browser" "kitty" "code" ];
     metrics = [ "cpu" "memory" "cpuTemp" ];
     cat = "music";
-    gif = "";
+    # Kakashi (arquivo local, fora do repositório).
+    gif = "~/gifs/kakshi.gif";
   };
 
   # Seletor de IDE (Super + I, #25). A ordem vira o atalho numérico (1, 2, 3...).
