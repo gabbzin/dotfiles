@@ -13,6 +13,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import Caelestia.Config
 import Caelestia.State
@@ -46,10 +47,64 @@ Scope {
     // (senão o conteúdo some antes da animação); é limpa quando a janela some.
     property string lastPage: ""
 
-    // Ao fechar, volta sempre para a tela principal do painel.
+    // Ao fechar, volta sempre para a tela principal do painel. Ao abrir, relê o limite de carga.
     onOpenChanged: {
         if (!open)
             pages.currentName = "";
+        else
+            refreshCharge();
+    }
+
+    // Carga completa (#38): o script `battery-full-charge` (modules/system/hardware.nix) grava o
+    // limite de carga. "on" = até 100%; "off" = limite do Nix; "" = sem bateria ou sem o script
+    // (o tile some). Ao tirar da tomada, o udev volta para "off" sozinho.
+    property string fullCharge: ""
+    property string chargeEnd: ""
+
+    function refreshCharge(): void {
+        chargeStatus.running = true;
+    }
+
+    Component.onCompleted: refreshCharge()
+
+    function toggleFullCharge(): void {
+        chargeSet.command = ["battery-full-charge", fullCharge === "on" ? "off" : "on"];
+        chargeSet.running = true;
+    }
+
+    Process {
+        id: chargeStatus
+
+        command: ["battery-full-charge", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = text.trim().match(/^(on|off) (\d+)$/);
+                root.fullCharge = m ? m[1] : "";
+                root.chargeEnd = m ? m[2] : "";
+            }
+        }
+    }
+
+    Process {
+        id: chargeSet
+
+        onExited: root.refreshCharge()
+    }
+
+    // A volta automática acontece no udev junto com a troca de fonte; relê um pouco depois.
+    Timer {
+        id: chargeRecheck
+
+        interval: 1000
+        onTriggered: root.refreshCharge()
+    }
+
+    Connections {
+        target: UPower
+
+        function onOnBatteryChanged(): void {
+            chargeRecheck.restart();
+        }
     }
 
     CustomShortcut {
@@ -223,6 +278,15 @@ Scope {
                         detail: checked ? "Ligado" : "Desligado"
                         checked: PersistentState.doNotDisturb
                         onToggled: PersistentState.doNotDisturb = !PersistentState.doNotDisturb
+                    }
+
+                    Tile {
+                        visible: root.fullCharge !== "" && UPower.displayDevice.isLaptopBattery
+                        icon: "battery_charging_full"
+                        label: "Carga completa"
+                        detail: checked ? "Até 100%" : `Limite em ${root.chargeEnd}%`
+                        checked: root.fullCharge === "on"
+                        onToggled: root.toggleFullCharge()
                     }
                 }
 
