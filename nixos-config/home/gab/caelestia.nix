@@ -281,6 +281,13 @@ let
       done
     '';
   };
+
+  # "Abrir com" da Command Bar (#11): abre um caminho com o .desktop escolhido (gio launch).
+  commandBarOpen = pkgs.writeShellApplication {
+    name = "command-bar-open";
+    runtimeInputs = [ pkgs.glib ];
+    text = builtins.readFile ../../files/caelestia/commandbar/command-bar-open.sh;
+  };
 in
 {
   imports = [ caelestia-shell.homeManagerModules.default ];
@@ -351,6 +358,17 @@ in
         import qs.modules.idepicker' \
           --replace-fail '    ControlCenter {}' '    ControlCenter {}
             IdePicker {}'
+
+        # Command Bar (#11), nas duas variantes: Super + Space chama caelestia:commandBar.
+        # O logic.js vai junto (import "logic.js" no CommandBar.qml).
+        mkdir -p modules/commandbar
+        cp ${../../files/caelestia/commandbar/CommandBar.qml} modules/commandbar/CommandBar.qml
+        cp ${../../files/caelestia/commandbar/logic.js} modules/commandbar/logic.js
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.idepicker' 'import qs.modules.idepicker
+        import qs.modules.commandbar' \
+          --replace-fail '    IdePicker {}' '    IdePicker {}
+            CommandBar {}'
       '';
     });
 
@@ -365,7 +383,7 @@ in
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
 
-  home.packages = [ uiVariant uiPrimary keepAwake ];
+  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen ];
 
   # O plugin qtengine não chega ao Quickshell, então o Qt cairia no tema hicolor
   # (ícones de notificação quebrados). QS_ICON_THEME força o tema.
