@@ -3,10 +3,37 @@
 # O ~/.config/mimeapps.list passa a ser gerado aqui. Antes ele era mexido à mão e só tinha o
 # navegador e os handlers de esquema; a pasta abria no VS Code só porque o code.desktop era o
 # primeiro app registrado para inode/directory. Um padrão novo agora entra nesta lista.
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
   home.packages = [ pkgs.nautilus ];
+
+  # O que o localsearch indexa (o serviço é ligado no modules/system/core.nix): a home inteira,
+  # com subpastas. Pastas e arquivos ocultos ficam fora por padrão. Os repositórios git entram
+  # (o padrão ignora qualquer pasta com .git); as pastas geradas, não.
+  dconf.settings."org/freedesktop/tracker/miner/files" = {
+    index-recursive-directories = [ "$HOME" ];
+    index-single-directories = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+    ignored-directories = [
+      # padrão do localsearch
+      "po"
+      "CVS"
+      "core-dumps"
+      "lost+found"
+      # gerado por build e gerenciador de pacotes
+      "node_modules"
+      "target"
+      "dist"
+      "build"
+      "vendor"
+    ];
+    # Padrão sem o ".git".
+    ignored-directories-with-content = [
+      ".trackerignore"
+      ".hg"
+      ".nomedia"
+    ];
+  };
 
   xdg.mimeApps = {
     enable = true;
