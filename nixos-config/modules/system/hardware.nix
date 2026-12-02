@@ -35,6 +35,8 @@ in
     description = "Limita carga da bateria (ThinkPad)";
     wantedBy = [ "multi-user.target" ];
     serviceConfig.Type = "oneshot";
+    # Fica "ativo" depois de rodar: assim o switch o reinicia quando o script muda (senão só no boot).
+    serviceConfig.RemainAfterExit = true;
     script = ''
       for f in ${bat}/charge_control_start_threshold ${bat}/charge_control_end_threshold; do
         ${pkgs.coreutils}/bin/chgrp wheel "$f"
