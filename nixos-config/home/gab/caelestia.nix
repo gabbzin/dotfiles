@@ -281,6 +281,13 @@ let
       done
     '';
   };
+
+  # "Abrir com" da Command Bar (#11): abre um caminho com o .desktop escolhido (gio launch).
+  commandBarOpen = pkgs.writeShellApplication {
+    name = "command-bar-open";
+    runtimeInputs = [ pkgs.glib ];
+    text = builtins.readFile ../../files/caelestia/commandbar/command-bar-open.sh;
+  };
 in
 {
   imports = [ caelestia-shell.homeManagerModules.default ];
@@ -365,7 +372,7 @@ in
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
 
-  home.packages = [ uiVariant uiPrimary keepAwake ];
+  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen ];
 
   # O plugin qtengine não chega ao Quickshell, então o Qt cairia no tema hicolor
   # (ícones de notificação quebrados). QS_ICON_THEME força o tema.

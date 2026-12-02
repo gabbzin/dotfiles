@@ -6,7 +6,15 @@
 { pkgs, lib, ... }:
 
 {
-  home.packages = [ pkgs.nautilus ];
+  home.packages = [
+    pkgs.nautilus
+    pkgs.xdg-terminal-exec
+  ];
+
+  # Apps de terminal (Terminal=true no .desktop, ex.: nvim e vim) abertos pelo Nautilus ou pelo
+  # "Abrir com" da Command Bar (#11): o GLib 2.90 só conhece xdg-terminal-exec e gnome-terminal
+  # para isso. O xdg-terminal-exec lê esta lista e abre no kitty.
+  xdg.configFile."xdg-terminals.list".text = "kitty.desktop\n";
 
   # O que o localsearch indexa (o serviço é ligado no modules/system/core.nix): a home inteira,
   # com subpastas. Pastas e arquivos ocultos ficam fora por padrão. Os repositórios git entram
