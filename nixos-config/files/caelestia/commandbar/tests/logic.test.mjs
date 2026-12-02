@@ -20,6 +20,12 @@ test("fileQuery returns each file once (localsearch keeps a file in several grap
   assert.match(L.fileQuery("kitty", 8), /^SELECT DISTINCT \?url \?mime WHERE/);
 });
 
+test("fileQuery finds files whose type is not indexed yet (mime is optional)", () => {
+  const q = L.fileQuery("corte", 8);
+  assert.match(q, /OPTIONAL \{ \?f nie:interpretedAs \?ie \. \?ie nie:mimeType \?mime \}/);
+  assert.doesNotMatch(q, /nfo:fileName \?name ; nie:interpretedAs/);
+});
+
 test("fileQuery escapes quotes and backslashes", () => {
   const q = L.fileQuery('a"b\\c\nd', 8);
   assert.ok(q.includes('"a\\"b\\\\c\\nd"'), q);
@@ -30,6 +36,12 @@ test("parseFileResults decodes paths", () => {
   assert.deepEqual(plain(L.parseFileResults(out)), [
     { path: "/home/gab/dotfiles", name: "dotfiles", mime: "inode/directory", isDir: true },
     { path: "/home/gab/Meus Docs/relório, v2.md", name: "relório, v2.md", mime: "text/markdown", isDir: false },
+  ]);
+});
+
+test("parseFileResults keeps files without an indexed type", () => {
+  assert.deepEqual(plain(L.parseFileResults("Results:\n  file:///home/gab/axon-corte/corte.sh, (null)\n")), [
+    { path: "/home/gab/axon-corte/corte.sh", name: "corte.sh", mime: "", isDir: false },
   ]);
 });
 
@@ -67,6 +79,13 @@ test("parseGioMime reads default and registered (LC_ALL=C)", () => {
   const out = "Default application for “text/plain”: code.desktop\nRegistered applications:\n\tcode.desktop\n\tdev.zed.Zed.desktop\nRecommended applications:\n\tcode.desktop\n";
   assert.deepEqual(plain(L.parseGioMime(out)), { defaultId: "code", registered: ["code", "dev.zed.Zed"] });
   assert.deepEqual(plain(L.parseGioMime("No default applications for “image/x-foo”\nNo registered applications\nNo recommended applications\n")), { defaultId: null, registered: [] });
+});
+
+test("parseOpenWithProbe reads the content type from gio info, then the apps from gio mime", () => {
+  const out = "content-type: text/x-shellscript\nDefault application for “text/x-shellscript”: kitty-open.desktop\nRegistered applications:\n\tkitty-open.desktop\n\tnvim.desktop\nRecommended applications:\n\tnvim.desktop\n";
+  assert.deepEqual(plain(L.parseOpenWithProbe(out)), { mime: "text/x-shellscript", defaultId: "kitty-open", registered: ["kitty-open", "nvim"] });
+  assert.deepEqual(plain(L.parseOpenWithProbe("content-type: \n")), { mime: "", defaultId: null, registered: [] });
+  assert.deepEqual(plain(L.parseOpenWithProbe("")), { mime: "", defaultId: null, registered: [] });
 });
 
 test("isTextMime", () => {

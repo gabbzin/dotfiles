@@ -2,7 +2,7 @@
 // Command Bar (#11): barra de comando no centro da tela, nas duas variantes.
 //
 // Abre e fecha com o atalho global `caelestia:commandBar` (Super + Space, ver variables.lua) ou
-// com `caelestia shell commandBar toggle`. Num campo só acha apps, janelas abertas e arquivos
+// com `caelestia shell commandBar toggle` (também `open` e `close`). Num campo só acha apps, janelas abertas e arquivos
 // (índice do localsearch, #14). Com o prefixo das ações (">") lista as ações do Caelestia e a
 // calculadora (">calc 2+2"). A lógica que não depende de QML fica no logic.js (testado com Node).
 //
@@ -45,6 +45,16 @@ Scope {
     // Resultados de arquivo do último termo consultado.
     property var files: []
 
+    // "Abrir com": linhas de Logic.openWithRows, a selecionada e o app padrão do tipo.
+    property var owRows: []
+    property int owCurrent: 0
+    property string owDefault: ""
+    property var owApps: ({ registered: [], defaultId: null })
+    // Apps favoritos (ids sem .desktop), guardados em command-bar.json.
+    property var favorites: []
+    // Última posição do mouse (na tela) vista sobre uma linha; (-1, -1) ao abrir.
+    property point hoverAt: Qt.point(-1, -1)
+
     readonly property string text: search.text
     readonly property string prefix: GlobalConfig.launcher.actionPrefix
     readonly property bool calcMode: text.startsWith(`${prefix}calc `)
@@ -68,7 +78,18 @@ Scope {
         return Logic.assembleResults(text, hasText ? Apps.search(text) : [], Logic.matchWindows(windowList, text, hasText ? 5 : 10), files);
     }
 
-    onRowsChanged: current = 0
+    // Termo novo volta a seleção para o topo. Outras mudanças (um título de janela que mudou, os
+    // arquivos que chegaram depois) mantêm a linha escolhida.
+    onRowsChanged: {
+        if (current >= rows.length)
+            current = Math.max(0, rows.length - 1);
+    }
+
+    readonly property var owView: owRows.map(r => ({
+                section: r.group,
+                kind: r.kind === "app" ? "openApp" : r.kind,
+                item: r
+            }))
 
     function toggle(): void {
         if (!open)
@@ -82,6 +103,7 @@ Scope {
 
     onOpenChanged: {
         if (open) {
+            hoverAt = Qt.point(-1, -1);
             Qt.callLater(() => search.forceActiveFocus());
         } else {
             search.text = "";
@@ -92,10 +114,87 @@ Scope {
         }
     }
 
-    // Arquivo ou pasta escolhido nos resultados. A Task 4 troca isto pelo "Abrir com".
+    // Arquivo ou pasta escolhido nos resultados: abre o "Abrir com" no lugar da lista.
     function openFile(item: var): void {
-        Quickshell.execDetached(["gio", "open", item.path]);
+        target = item;
+        owRows = [];
+        owCurrent = 0;
+        owDefault = "";
+        page = "openwith";
+        mimeProc.running = false;
+        mimeProc.forPath = item.path;
+        // O tipo vem do gio, não do índice (que pode não ter o tipo ainda).
+        mimeProc.command = ["sh", "-c", "m=$(gio info -a standard::content-type -- \"$1\" 2>/dev/null | sed -n 's/^ *standard::content-type: *//p'); echo \"content-type: $m\"; [ -n \"$m\" ] && gio mime \"$m\" 2>/dev/null; true", "sh", item.path];
+        mimeProc.running = true;
+    }
+
+    function back(): void {
+        page = "";
+        target = null;
+        mimeProc.running = false;
+    }
+
+    function categoriesOf(id: string): var {
+        return Array.from(DesktopEntries.byId(id)?.categories ?? []);
+    }
+
+    // Monta as linhas do "Abrir com". keepAppId/keepGroup: linha que deve continuar selecionada.
+    function buildOpenWith(keepAppId: string, keepGroup: string): void {
+        if (!target)
+            return;
+        const editors = DesktopEntries.applications.values
+            .filter(e => !e.noDisplay && Logic.groupOf(Array.from(e.categories ?? [])) === "editors")
+            .map(e => e.id.replace(/\.desktop$/, ""));
+        const r = Logic.openWithRows({
+            isDir: target.isDir,
+            mime: target.mime,
+            registered: owApps.registered,
+            defaultId: owApps.defaultId,
+            editors: editors,
+            favorites: favorites,
+            categoriesOf: id => categoriesOf(id)
+        });
+        owDefault = owApps.defaultId ?? "";
+        owRows = r.rows;
+        if (keepAppId === "") {
+            owCurrent = r.selected;
+            return;
+        }
+        let idx = r.rows.findIndex(x => x.appId === keepAppId && x.group === keepGroup);
+        if (idx < 0)
+            idx = r.rows.findIndex(x => x.appId === keepAppId);
+        owCurrent = Math.max(0, idx);
+    }
+
+    function runOpenWith(row: var): void {
+        if (!row || !target)
+            return;
+        const t = target;
+        if (row.kind === "app")
+            Quickshell.execDetached(["command-bar-open", row.appId, t.path]);
+        else if (row.kind === "reveal")
+            Quickshell.execDetached(t.isDir ? ["nautilus", t.path] : ["nautilus", "--select", t.path]);
+        else if (row.kind === "terminalHere")
+            Quickshell.execDetached({
+                command: [...GlobalConfig.general.apps.terminal],
+                workingDirectory: t.isDir ? t.path : (t.path.slice(0, t.path.lastIndexOf("/")) || "/")
+            });
         close();
+    }
+
+    function toggleFavorite(): void {
+        const row = owRows[owCurrent];
+        if (!row || row.kind !== "app")
+            return;
+        favorites = Logic.toggleFavorite(favorites, row.appId);
+        favFile.setText(JSON.stringify({ favorites: favorites }));
+        buildOpenWith(row.appId, row.group === "Favoritos" ? "" : row.group);
+    }
+
+    function moveOw(delta: int): void {
+        const n = owRows.length;
+        if (n > 0)
+            owCurrent = (owCurrent + delta + n) % n;
     }
 
     function revealFile(item: var): void {
@@ -154,6 +253,7 @@ Scope {
 
     // Busca de arquivos: espera 150 ms sem digitar e só aplica o resultado do termo atual.
     onTextChanged: {
+        current = 0;
         if (!open)
             return;
         if (calcMode && text.length > `${prefix}calc `.length)
@@ -198,6 +298,51 @@ Scope {
         }
     }
 
+    // Tipo do arquivo e apps que o abrem (`gio info` + `gio mime`); um resultado de outro arquivo é
+    // descartado.
+    Process {
+        id: mimeProc
+
+        property string forPath
+
+        environment: ({
+                LC_ALL: "C"
+            })
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (root.page !== "openwith" || root.target?.path !== mimeProc.forPath)
+                    return;
+                const probe = Logic.parseOpenWithProbe(text);
+                if (probe.mime !== "")
+                    root.target = Object.assign({}, root.target, {
+                        mime: probe.mime,
+                        isDir: probe.mime === "inode/directory"
+                    });
+                root.owApps = probe;
+                root.buildOpenWith("", "");
+            }
+        }
+    }
+
+    // Favoritos do "Abrir com". O arquivo pode não existir ainda: lista vazia.
+    FileView {
+        id: favFile
+
+        path: `${Paths.state}/command-bar.json`
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const fav = JSON.parse(text()).favorites;
+                root.favorites = Array.isArray(fav) ? fav.filter(x => typeof x === "string") : [];
+            } catch (e) {
+                root.favorites = [];
+            }
+        }
+        onLoadFailed: root.favorites = []
+    }
+
     CustomShortcut {
         name: "commandBar"
         description: "Toggle command bar"
@@ -209,6 +354,20 @@ Scope {
 
         function toggle(): void {
             root.toggle();
+        }
+
+        // Abrir e fechar sem depender do estado atual (scripts e testes).
+        function open(): void {
+            if (!root.open)
+                root.toggle();
+        }
+
+        function close(): void {
+            root.close();
+        }
+
+        function isOpen(): bool {
+            return root.open;
         }
     }
 
@@ -259,7 +418,9 @@ Scope {
             clip: true
 
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainer
+            // Mais opaco que o resto do vidro (60%): é uma lista para ler, e o que está atrás
+            // atrapalhava mesmo com blur.
+            color: Qt.alpha(Colours.palette.m3surfaceContainer, 0.88)
 
             opacity: root.open ? 1 : 0
             transform: Translate {
@@ -294,9 +455,27 @@ Scope {
 
                     Layout.fillWidth: true
                     placeholderText: "Buscar apps, janelas e arquivos"
+                    // No "Abrir com" o texto fica guardado para a volta.
+                    readOnly: root.page !== ""
 
                     Keys.onPressed: event => {
                         const ctrl = event.modifiers & Qt.ControlModifier;
+                        if (root.page === "openwith") {
+                            if (event.key === Qt.Key_Escape || event.key === Qt.Key_Left)
+                                root.back();
+                            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                                root.runOpenWith(root.owRows[root.owCurrent]);
+                            else if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier)))
+                                root.moveOw(1);
+                            else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab)
+                                root.moveOw(-1);
+                            else if (ctrl && event.key === Qt.Key_F)
+                                root.toggleFavorite();
+                            else
+                                return;
+                            event.accepted = true;
+                            return;
+                        }
                         if (event.key === Qt.Key_Escape) {
                             root.close();
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -312,53 +491,127 @@ Scope {
                     }
                 }
 
-                // ---- Resultados ----
-                StyledListView {
-                    id: list
+                // Resultados e "Abrir com" ocupam o mesmo lugar e trocam com fade (200 ms).
+                Item {
+                    id: pages
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(contentHeight, panel.maxListHeight)
-                    visible: root.rows.length > 0
-                    clip: true
-                    spacing: 0
-                    model: root.rows
-                    currentIndex: root.current
-                    highlightFollowsCurrentItem: false
-                    highlightRangeMode: ListView.ApplyRange
-                    preferredHighlightBegin: 0
-                    preferredHighlightEnd: height
+                    implicitHeight: root.page === "openwith" ? owPage.implicitHeight : resultsPage.implicitHeight
 
-                    highlight: StyledRect {
-                        readonly property Item row: list.currentItem
+                    // ---- Resultados ----
+                    ColumnLayout {
+                        id: resultsPage
 
-                        y: (row?.y ?? 0) + (row?.rowOffset ?? 0)
-                        implicitWidth: list.width
-                        implicitHeight: row?.rowHeight ?? 0
-                        radius: Tokens.rounding.medium
-                        color: Qt.alpha(Colours.palette.m3primary, 0.16)
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 0
+                        opacity: root.page === "" ? 1 : 0
+                        visible: opacity > 0
 
-                        Behavior on y {
-                            enabled: root.open
-
+                        Behavior on opacity {
                             NavaAnim {
                                 duration: 200
                             }
                         }
+
+                        ResultList {
+                            id: list
+
+                            visible: root.rows.length > 0
+                            model: root.rows
+                            currentIndex: root.current
+                            onPicked: i => root.current = i
+                            onChosen: row => root.activate(row, false)
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            Layout.margins: Tokens.padding.small
+                            visible: root.rows.length === 0 && root.text.trim() !== ""
+                            text: "Nada encontrado"
+                            color: Colours.palette.m3onSurfaceVariant
+                        }
                     }
 
-                    delegate: ResultRow {}
-                }
+                    // ---- Abrir com ----
+                    ColumnLayout {
+                        id: owPage
 
-                StyledText {
-                    Layout.fillWidth: true
-                    Layout.margins: Tokens.padding.small
-                    visible: root.rows.length === 0 && root.text.trim() !== ""
-                    text: "Nada encontrado"
-                    color: Colours.palette.m3onSurfaceVariant
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: Tokens.spacing.small
+                        opacity: root.page === "openwith" ? 1 : 0
+                        visible: opacity > 0
+
+                        Behavior on opacity {
+                            NavaAnim {
+                                duration: 200
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Tokens.spacing.medium
+
+                            StyledRect {
+                                implicitWidth: 34
+                                implicitHeight: 34
+                                radius: Tokens.rounding.full
+                                color: "transparent"
+
+                                StateLayer {
+                                    color: Colours.palette.m3onSurface
+                                    onClicked: root.back()
+                                }
+
+                                MaterialIcon {
+                                    anchors.centerIn: parent
+                                    text: "arrow_back"
+                                    color: Colours.palette.m3onSurface
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: root.target?.name ?? ""
+                                    color: Colours.palette.m3onSurface
+                                    font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
+                                    elide: Text.ElideMiddle
+                                }
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: {
+                                        const t = root.target;
+                                        if (!t)
+                                            return "";
+                                        const where = Paths.shortenHome(t.path.slice(0, t.path.lastIndexOf("/")) || "/");
+                                        return `${t.isDir ? "Pasta" : (t.mime || "Arquivo")} · ${where}`;
+                                    }
+                                    color: Colours.palette.m3onSurfaceVariant
+                                    font: Tokens.font.body.small
+                                    elide: Text.ElideMiddle
+                                }
+                            }
+                        }
+
+                        ResultList {
+                            id: owList
+
+                            model: root.owView
+                            currentIndex: root.owCurrent
+                            onPicked: i => root.owCurrent = i
+                            onChosen: row => root.runOpenWith(row.item)
+                        }
+                    }
                 }
 
                 Hints {
-                    keys: [["Enter", "abrir"], ["Ctrl+Enter", "mostrar na pasta"], ["Esc", "fechar"]]
+                    keys: root.page === "openwith" ? [["Enter", "abrir"], ["Ctrl+F", "favoritar"], ["←/Esc", "voltar"]] : [["Enter", "abrir"], ["Ctrl+Enter", "mostrar na pasta"], ["Esc", "fechar"]]
                 }
             }
         }
@@ -377,8 +630,11 @@ Scope {
         required property var modelData
         required property int index
 
-        readonly property bool selected: index === root.current
-        readonly property bool showHeader: index === 0 || root.rows[index - 1]?.section !== modelData.section
+        readonly property ListView view: ListView.view
+        readonly property bool selected: index === (view?.currentIndex ?? -1)
+        readonly property bool showHeader: index === 0 || view?.model[index - 1]?.section !== modelData.section
+        readonly property var entry: modelData.kind === "openApp" ? DesktopEntries.byId(modelData.item.appId) : null
+        readonly property bool favorite: modelData.kind === "openApp" && root.favorites.indexOf(modelData.item.appId) >= 0
         readonly property real rowOffset: header.visible ? header.height : 0
         readonly property real rowHeight: line.height
 
@@ -395,6 +651,12 @@ Scope {
                 return it.name;
             case "calc":
                 return Qalculator.result || "…";
+            case "openApp":
+                return Logic.labelFor(it.appId, entry?.name ?? it.appId);
+            case "reveal":
+                return "Mostrar no Nautilus";
+            case "terminalHere":
+                return "Terminal na pasta";
             }
             return "";
         }
@@ -411,6 +673,8 @@ Scope {
                 return it.desc;
             case "calc":
                 return "Enter copia o resultado";
+            case "openApp":
+                return it.appId === root.owDefault ? "Padrão do sistema" : "";
             }
             return "";
         }
@@ -441,8 +705,17 @@ Scope {
             StateLayer {
                 stateOpacity: 0
                 color: Colours.palette.m3onSurface
-                onEntered: root.current = rowItem.index
-                onClicked: root.activate(rowItem.modelData, false)
+                // Só quando o mouse se mexe de verdade: a lista que surge (ou rola) embaixo de um
+                // cursor parado não deve roubar a seleção. O Qt avisa a posição também na entrada,
+                // por isso a comparação é com a última posição na tela.
+                onPositionChanged: mouse => {
+                    const g = mapToGlobal(mouse.x, mouse.y);
+                    const was = root.hoverAt;
+                    root.hoverAt = g;
+                    if (was.x >= 0 && (g.x !== was.x || g.y !== was.y))
+                        rowItem.view?.picked(rowItem.index);
+                }
+                onClicked: rowItem.view?.chosen(rowItem.modelData)
             }
 
             RowLayout {
@@ -459,6 +732,8 @@ Scope {
                             return Quickshell.iconPath(it.icon, "image-missing");
                         if (rowItem.modelData.kind === "window")
                             return Icons.getAppIcon(it.cls, "image-missing");
+                        if (rowItem.modelData.kind === "openApp")
+                            return Quickshell.iconPath(rowItem.entry?.icon ?? "", "application-x-executable");
                         return "";
                     }
                     icon: {
@@ -470,6 +745,10 @@ Scope {
                             return it.icon;
                         case "calc":
                             return "calculate";
+                        case "reveal":
+                            return "folder_open";
+                        case "terminalHere":
+                            return "terminal";
                         }
                         return "";
                     }
@@ -495,8 +774,52 @@ Scope {
                         elide: Text.ElideMiddle
                     }
                 }
+
+                MaterialIcon {
+                    visible: rowItem.favorite
+                    text: "star"
+                    fill: 1
+                    color: Colours.palette.m3primary
+                }
             }
         }
+    }
+
+    // Lista com cabeçalhos de seção e o realce que desliza, usada nas duas páginas.
+    component ResultList: StyledListView {
+        id: rl
+
+        signal picked(int index)
+        signal chosen(var row)
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, panel.maxListHeight)
+        clip: true
+        spacing: 0
+        highlightFollowsCurrentItem: false
+        // Rola só o bastante para a linha inteira aparecer, com o cabeçalho da seção dela.
+        onCurrentIndexChanged: Qt.callLater(() => positionViewAtIndex(currentIndex, ListView.Contain))
+        onCountChanged: Qt.callLater(() => positionViewAtIndex(currentIndex, ListView.Contain))
+
+        highlight: StyledRect {
+            readonly property Item row: rl.currentItem
+
+            y: (row?.y ?? 0) + (row?.rowOffset ?? 0)
+            implicitWidth: rl.width
+            implicitHeight: row?.rowHeight ?? 0
+            radius: Tokens.rounding.medium
+            color: Qt.alpha(Colours.palette.m3primary, 0.16)
+
+            Behavior on y {
+                enabled: root.open
+
+                NavaAnim {
+                    duration: 200
+                }
+            }
+        }
+
+        delegate: ResultRow {}
     }
 
     // Quadradinho do ícone (mockup B): imagem do app, ou ícone do Material. Selecionado, ganha a

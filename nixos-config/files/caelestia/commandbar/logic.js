@@ -31,19 +31,21 @@ function sparqlString(s) {
     return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r") + '"';
 }
 
-// Consulta ao localsearch pelo nome do arquivo (ou pasta), com o tipo MIME.
-// Vazia quando o termo é curto demais: quem chama não deve consultar.
+// Consulta ao localsearch pelo nome do arquivo (ou pasta), com o tipo MIME quando houver. O tipo é
+// gravado numa segunda etapa (o extrator), que pode não ter passado pelo arquivo ainda: sem o
+// OPTIONAL esses arquivos sumiriam da busca. Vazia quando o termo é curto demais.
 function fileQuery(term, limit) {
     var t = term.trim().toLowerCase();
     if (t.length < MIN_FILE_QUERY)
         return "";
     var s = sparqlString(t);
-    return "SELECT DISTINCT ?url ?mime WHERE { ?f a nfo:FileDataObject ; nie:url ?url ; nfo:fileName ?name ; " +
-        "nie:interpretedAs ?ie . ?ie nie:mimeType ?mime . FILTER(CONTAINS(LCASE(?name), " + s + ")) } " +
+    return "SELECT DISTINCT ?url ?mime WHERE { ?f a nfo:FileDataObject ; nie:url ?url ; nfo:fileName ?name . " +
+        "OPTIONAL { ?f nie:interpretedAs ?ie . ?ie nie:mimeType ?mime } FILTER(CONTAINS(LCASE(?name), " + s + ")) } " +
         "ORDER BY DESC(STRSTARTS(LCASE(?name), " + s + ")) STRLEN(?url) LIMIT " + limit;
 }
 
-// Saída do `tinysparql query` (LC_ALL=C): linhas "  file:///caminho, tipo/mime".
+// Saída do `tinysparql query` (LC_ALL=C): linhas "  file:///caminho, tipo/mime". Sem tipo
+// indexado, o tinysparql escreve "(null)": o tipo fica "" (o "Abrir com" pergunta ao gio).
 function parseFileResults(stdout) {
     var out = [];
     var lines = stdout.split("\n");
@@ -55,6 +57,8 @@ function parseFileResults(stdout) {
         if (sep < 0)
             continue;
         var mime = line.slice(sep + 2).trim();
+        if (mime === "(null)")
+            mime = "";
         var path;
         try {
             path = decodeURIComponent(line.slice("file://".length, sep));
@@ -130,6 +134,14 @@ function parseGioMime(stdout) {
             registered.push(stripDesktop(line.trim()));
     }
     return { defaultId: defaultId, registered: registered };
+}
+
+// Saída do comando do "Abrir com": "content-type: <tipo>" (do `gio info`) e, se houver tipo, a
+// saída do `gio mime <tipo>`.
+function parseOpenWithProbe(stdout) {
+    var m = stdout.match(/^content-type: *(\S*)/m);
+    var apps = parseGioMime(stdout);
+    return { mime: m ? m[1] : "", defaultId: apps.defaultId, registered: apps.registered };
 }
 
 function isTextMime(mime) {
