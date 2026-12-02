@@ -17,6 +17,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.I18n
+import Caelestia.Services
 import qs.components
 import qs.components.containers
 import qs.services
@@ -328,6 +330,83 @@ Scope {
                                 }
                             }
                         }
+
+                        // Separador entre os apps e o canto de métricas/gato.
+                        StyledRect {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: root.config.metrics.length > 0 || root.config.cat !== "off"
+                            implicitWidth: 1
+                            implicitHeight: 28
+                            color: Qt.alpha(Colours.palette.m3onSurface, 0.15)
+                        }
+
+                        Repeater {
+                            model: root.config.metrics
+
+                            MetricChip {
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        // Bongocat do dashboard: "music" batuca com música, no ritmo; "always" sempre.
+                        AnimatedImage {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: root.config.cat !== "off"
+                            height: 40
+                            width: visible ? implicitWidth * height / Math.max(implicitHeight, 1) : 0
+                            fillMode: AnimatedImage.PreserveAspectFit
+                            asynchronous: true
+                            source: Paths.absolutePath(Config.paths.mediaGif)
+                            playing: win.shown && (root.config.cat === "always" || (root.config.cat === "music" && (Players.active?.isPlaying ?? false)))
+                            speed: root.config.cat === "music" ? (Audio.beatTracker.bpm / Config.general.mediaGifSpeedAdjustment) || 1 : 1
+                        }
+
+                        // Serviços das métricas e do ritmo: só ligados com a dock visível.
+                        Loader {
+                            visible: false // sem espaço na Row
+                            active: win.shown && root.config.metrics.some(m => m === "cpu" || m === "cpuTemp")
+                            sourceComponent: Item {
+                                ServiceRef {
+                                    service: Cpu
+                                }
+                            }
+                        }
+                        Loader {
+                            visible: false // sem espaço na Row
+                            active: win.shown && root.config.metrics.includes("memory")
+                            sourceComponent: Item {
+                                ServiceRef {
+                                    service: Memory
+                                }
+                            }
+                        }
+                        Loader {
+                            visible: false // sem espaço na Row
+                            active: win.shown && root.config.metrics.some(m => m === "gpu" || m === "gpuTemp")
+                            sourceComponent: Item {
+                                ServiceRef {
+                                    service: Gpu
+                                }
+                            }
+                        }
+                        Loader {
+                            visible: false // sem espaço na Row
+                            active: win.shown && root.config.metrics.includes("storage")
+                            sourceComponent: Item {
+                                ServiceRef {
+                                    service: Storage
+                                }
+                            }
+                        }
+                        Loader {
+                            visible: false // sem espaço na Row
+                            active: win.shown && root.config.cat === "music"
+                            sourceComponent: Item {
+                                ServiceRef {
+                                    service: Audio.beatTracker
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -484,6 +563,53 @@ Scope {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: thumb.modelData.title
+            font: Tokens.font.body.small
+        }
+    }
+
+    // Uma métrica: rótulo curto (ou termômetro) e o valor.
+    component MetricChip: Row {
+        id: chip
+
+        required property string modelData
+        readonly property bool temp: modelData === "cpuTemp" || modelData === "gpuTemp"
+
+        spacing: 4
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text !== ""
+            text: ({ cpu: "CPU", memory: "RAM", gpu: "GPU", gpuTemp: "GPU", storage: "Disco" })[chip.modelData] ?? ""
+            color: Colours.palette.m3onSurfaceVariant
+            font: Tokens.font.body.small
+        }
+
+        MaterialIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: chip.temp
+            text: "thermostat"
+            color: Colours.palette.m3onSurfaceVariant
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            text: {
+                switch (chip.modelData) {
+                case "cpu":
+                    return Logic.formatPercent(Cpu.percentage);
+                case "cpuTemp":
+                    return Units.formatSensorTemp(Cpu.temperature);
+                case "memory":
+                    return Logic.formatPercent(Memory.percentage);
+                case "gpu":
+                    return Logic.formatPercent(Gpu.percentage);
+                case "gpuTemp":
+                    return Units.formatSensorTemp(Gpu.temperature);
+                case "storage":
+                    return Logic.formatPercent(Storage.percentage);
+                }
+                return "";
+            }
             font: Tokens.font.body.small
         }
     }
