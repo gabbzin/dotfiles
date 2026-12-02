@@ -39,8 +39,11 @@ local todo_app_tag = "todo_app"
 ---- Window rules ----
 ----------------------
 
--- Apply default opacity to all windows except fullscreen
+-- Opacidade padrão em toda janela, menos em fullscreen de verdade (vídeo, jogo). Janela maximizada
+-- também conta como fullscreen para o Hyprland (estado interno 1) e ficava opaca: o kitty
+-- maximizado perdia a transparência. Por isso a segunda regra.
 hl.window_rule({ match = { fullscreen = false }, opacity = vars.windowOpacity .. " override" })
+hl.window_rule({ match = { fullscreen_state_internal = 1 }, opacity = vars.windowOpacity .. " override" })
 
 -- Center all floating windows except xwayland windows (xwayland popups count as windows)
 hl.window_rule({ match = { float = true, xwayland = false }, center = true })
