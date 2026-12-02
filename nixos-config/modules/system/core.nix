@@ -79,6 +79,25 @@
     withUWSM = true;
   };
 
+  # Seletor de arquivos (#14): o Nautilus 51 implementa o FileChooser do portal, mas não instala
+  # o .portal dele. Sem isto, anexar um arquivo (navegador, Discord, …) abria o seletor antigo do
+  # GTK3, do portal gtk. O Nautilus vem do home/gab/files.nix e sobe pelo D-Bus quando chamado.
+  # O resto continua com o hyprland e o gtk (a mesma ordem do hyprland-portals.conf); o gtk só
+  # assume o seletor se o nautilus.portal sumir.
+  xdg.portal = {
+    extraPortals = [
+      (pkgs.writeTextDir "share/xdg-desktop-portal/portals/nautilus.portal" ''
+        [portal]
+        DBusName=org.gnome.Nautilus
+        Interfaces=org.freedesktop.impl.portal.FileChooser;
+      '')
+    ];
+    config.hyprland = {
+      default = [ "hyprland" "gtk" ];
+      "org.freedesktop.impl.portal.FileChooser" = [ "nautilus" "gtk" ];
+    };
+  };
+
   services.greetd = {
     enable = true;
     settings = {
