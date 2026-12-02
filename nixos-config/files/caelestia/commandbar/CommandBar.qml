@@ -122,7 +122,7 @@ Scope {
         owDefault = "";
         page = "openwith";
         mimeProc.running = false;
-        mimeProc.forPath = item.path;
+        mimeProc.pendingPath = item.path;
         // O tipo vem do gio, não do índice (que pode não ter o tipo ainda).
         mimeProc.command = ["sh", "-c", "m=$(gio info -a standard::content-type -- \"$1\" 2>/dev/null | sed -n 's/^ *standard::content-type: *//p'); echo \"content-type: $m\"; [ -n \"$m\" ] && gio mime \"$m\" 2>/dev/null; true", "sh", item.path];
         mimeProc.running = true;
@@ -274,9 +274,11 @@ Scope {
             const query = Logic.fileQuery(root.text, 8);
             if (query === "")
                 return;
+            // Com uma consulta anterior ainda rodando, o Quickshell só começa esta quando a outra
+            // sair: o termo vale a partir do started, não daqui.
             fileProc.running = false;
-            fileProc.term = root.text;
-            fileProc.command = ["sh", "-c", "tinysparql query --dbus-service org.freedesktop.LocalSearch3 \"$1\" 2>/dev/null || true", "sh", query];
+            fileProc.pendingTerm = root.text;
+            fileProc.command = ["tinysparql", "query", "--dbus-service", "org.freedesktop.LocalSearch3", query];
             fileProc.running = true;
         }
     }
@@ -284,8 +286,12 @@ Scope {
     Process {
         id: fileProc
 
-        // Termo desta consulta: um resultado atrasado de um termo antigo é descartado.
+        // Termo da consulta que está rodando: a saída de uma consulta de outro termo é descartada.
+        // Uma saída com erro (localsearch fora do ar) não tem linhas file:// e vira lista vazia.
+        property string pendingTerm
         property string term
+
+        onStarted: term = pendingTerm
 
         environment: ({
                 LC_ALL: "C"
@@ -303,7 +309,11 @@ Scope {
     Process {
         id: mimeProc
 
+        // Como no fileProc: o arquivo vale a partir do started.
+        property string pendingPath
         property string forPath
+
+        onStarted: forPath = pendingPath
 
         environment: ({
                 LC_ALL: "C"
@@ -519,7 +529,7 @@ Scope {
 
                             visible: root.rows.length > 0
                             model: root.rows
-                            currentIndex: root.current
+                            selectedIndex: root.current
                             onPicked: i => root.current = i
                             onChosen: row => root.activate(row, false)
                         }
@@ -603,7 +613,7 @@ Scope {
                             id: owList
 
                             model: root.owView
-                            currentIndex: root.owCurrent
+                            selectedIndex: root.owCurrent
                             onPicked: i => root.owCurrent = i
                             onChosen: row => root.runOpenWith(row.item)
                         }
@@ -789,8 +799,16 @@ Scope {
     component ResultList: StyledListView {
         id: rl
 
+        // Linha escolhida (root.current ou root.owCurrent). O ListView volta o currentIndex dele
+        // para 0 a cada modelo novo sem reavaliar um binding, então ele é reposto aqui.
+        property int selectedIndex
+
         signal picked(int index)
         signal chosen(var row)
+
+        currentIndex: selectedIndex
+        onSelectedIndexChanged: currentIndex = selectedIndex
+        onModelChanged: currentIndex = selectedIndex
 
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(contentHeight, panel.maxListHeight)
