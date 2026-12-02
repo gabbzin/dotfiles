@@ -30,6 +30,9 @@ Scope {
     id: root
 
     property var config: Logic.DEFAULTS
+    // Glassmorphism: fundo quase transparente sobre o blur do Hyprland (regra caelestia-dock no
+    // nava.lua, com ignore_alpha abaixo deste valor para o blur não sumir).
+    readonly property real glassAlpha: 0.22
     // Aberta pelo IPC (teste): mostra na tela focada e não esconde sozinha.
     property bool ipcOpen: false
 
@@ -262,7 +265,11 @@ Scope {
                     implicitWidth: thumbs.implicitWidth + padding * 2
                     implicitHeight: thumbs.implicitHeight + padding * 2
                     radius: Tokens.rounding.large
-                    color: Qt.alpha(Colours.palette.m3surfaceContainer, 0.88)
+                    color: Qt.alpha(Colours.palette.m3surfaceContainer, root.glassAlpha)
+                    border.width: 1
+                    border.color: Qt.alpha("white", 0.16)
+
+                    GlassSheen {}
 
                     Row {
                         id: thumbs
@@ -305,7 +312,11 @@ Scope {
                     implicitWidth: Math.max(content.implicitWidth + padding * 2, 120)
                     implicitHeight: 56
                     radius: Tokens.rounding.large
-                    color: Qt.alpha(Colours.palette.m3surfaceContainer, 0.88)
+                    color: Qt.alpha(Colours.palette.m3surfaceContainer, root.glassAlpha)
+                    border.width: 1
+                    border.color: Qt.alpha("white", 0.16)
+
+                    GlassSheen {}
 
                     opacity: win.shown ? 1 : 0
                     transform: Translate {
@@ -655,6 +666,23 @@ Scope {
                 text: ({ cpu: "CPU", cpuTemp: "CPU", memory: "RAM", gpu: "GPU", gpuTemp: "GPU", storage: "Disco" })[chip.modelData] ?? ""
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
+            }
+        }
+    }
+
+    // Brilho de vidro: luz suave vinda de cima, sumindo até o meio do painel.
+    component GlassSheen: Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: parent.radius - 1
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.alpha("white", 0.10)
+            }
+            GradientStop {
+                position: 0.5
+                color: "transparent"
             }
         }
     }
