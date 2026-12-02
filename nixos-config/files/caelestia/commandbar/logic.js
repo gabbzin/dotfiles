@@ -72,10 +72,14 @@ function parseFileResults(stdout) {
 }
 
 // Janelas cujo título + classe contém todas as palavras do termo (sem caixa), na ordem dada.
+// Janela sem workspace fica fora: é uma que já fechou e ficou na lista do Quickshell (o Spotify
+// deixa uma ao iniciar).
 function matchWindows(windows, term, limit) {
     var words = term.toLowerCase().split(/\s+/).filter(function (w) { return w.length > 0; });
     var out = [];
     for (var i = 0; i < windows.length && out.length < limit; i++) {
+        if (!windows[i].ws)
+            continue;
         var hay = ((windows[i].title || "") + " " + (windows[i].cls || "")).toLowerCase();
         var ok = true;
         for (var j = 0; j < words.length; j++) {

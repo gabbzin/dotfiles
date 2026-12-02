@@ -52,8 +52,10 @@ Scope {
     property var owApps: ({ registered: [], defaultId: null })
     // Apps favoritos (ids sem .desktop), guardados em command-bar.json.
     property var favorites: []
-    // Última posição do mouse (na tela) vista sobre uma linha; (-1, -1) ao abrir.
-    property point hoverAt: Qt.point(-1, -1)
+    // Última posição do mouse (na tela) vista sobre uma linha; -1 ao abrir. Dois números e não um
+    // point: ler um point de uma propriedade dá uma referência, que mudaria junto com a nova.
+    property real hoverX: -1
+    property real hoverY: -1
 
     readonly property string text: search.text
     readonly property string prefix: GlobalConfig.launcher.actionPrefix
@@ -103,7 +105,8 @@ Scope {
 
     onOpenChanged: {
         if (open) {
-            hoverAt = Qt.point(-1, -1);
+            hoverX = -1;
+            hoverY = -1;
             Qt.callLater(() => search.forceActiveFocus());
         } else {
             search.text = "";
@@ -645,7 +648,8 @@ Scope {
         readonly property bool showHeader: index === 0 || view?.model[index - 1]?.section !== modelData.section
         readonly property var entry: modelData.kind === "openApp" ? DesktopEntries.byId(modelData.item.appId) : null
         readonly property bool favorite: modelData.kind === "openApp" && root.favorites.indexOf(modelData.item.appId) >= 0
-        readonly property real rowOffset: header.visible ? header.height : 0
+        // Posição da linha dentro do item (abaixo do cabeçalho e das margens dele, se houver).
+        readonly property real rowOffset: line.y
         readonly property real rowHeight: line.height
 
         readonly property string title: {
@@ -720,9 +724,10 @@ Scope {
                 // por isso a comparação é com a última posição na tela.
                 onPositionChanged: mouse => {
                     const g = mapToGlobal(mouse.x, mouse.y);
-                    const was = root.hoverAt;
-                    root.hoverAt = g;
-                    if (was.x >= 0 && (g.x !== was.x || g.y !== was.y))
+                    const moved = root.hoverX >= 0 && (g.x !== root.hoverX || g.y !== root.hoverY);
+                    root.hoverX = g.x;
+                    root.hoverY = g.y;
+                    if (moved)
                         rowItem.view?.picked(rowItem.index);
                 }
                 onClicked: rowItem.view?.chosen(rowItem.modelData)

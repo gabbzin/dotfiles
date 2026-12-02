@@ -52,17 +52,26 @@ test("parseFileResults ignores noise and empty output", () => {
 
 test("matchWindows matches title and class, all words, keeps order, limits", () => {
   const w = [
-    { address: "1", title: "dotfiles — Visual Studio Code", cls: "code" },
-    { address: "2", title: "~", cls: "kitty" },
-    { address: "3", title: "nixos-config", cls: "kitty" },
+    { address: "1", title: "dotfiles — Visual Studio Code", cls: "code", ws: "1" },
+    { address: "2", title: "~", cls: "kitty", ws: "2" },
+    { address: "3", title: "nixos-config", cls: "kitty", ws: "2" },
   ];
   assert.deepEqual(plain(L.matchWindows(w, "KITTY", 5)).map(x => x.address), ["2", "3"]);
   assert.deepEqual(plain(L.matchWindows(w, "kitty nix", 5)).map(x => x.address), ["3"]);
   assert.deepEqual(plain(L.matchWindows(w, "", 2)).map(x => x.address), ["1", "2"]);
 });
 
+test("matchWindows skips windows without a workspace (closed, still in the toplevel list)", () => {
+  const w = [
+    { address: "1", title: "Spotify Premium", cls: "Spotify", ws: "special:music" },
+    { address: "2", title: "spotify", cls: "", ws: "" },
+  ];
+  assert.deepEqual(plain(L.matchWindows(w, "", 10)).map(x => x.address), ["1"]);
+  assert.deepEqual(plain(L.matchWindows(w, "spot", 10)).map(x => x.address), ["1"]);
+});
+
 test("assembleResults: empty text lists windows only (up to 10)", () => {
-  const ws = Array.from({ length: 12 }, (_, i) => ({ address: String(i) }));
+  const ws = Array.from({ length: 12 }, (_, i) => ({ address: String(i), ws: "1" }));
   const r = plain(L.assembleResults("  ", [{ id: "a" }], ws, [{ path: "/x" }]));
   assert.equal(r.length, 10);
   assert.ok(r.every(x => x.section === "Janelas" && x.kind === "window"));
