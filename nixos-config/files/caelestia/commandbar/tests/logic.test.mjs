@@ -16,6 +16,10 @@ test("fileQuery filters by lowercased name, orders prefix first, limits", () => 
   assert.match(q, /LIMIT 8$/);
 });
 
+test("fileQuery returns each file once (localsearch keeps a file in several graphs)", () => {
+  assert.match(L.fileQuery("kitty", 8), /^SELECT DISTINCT \?url \?mime WHERE/);
+});
+
 test("fileQuery escapes quotes and backslashes", () => {
   const q = L.fileQuery('a"b\\c\nd', 8);
   assert.ok(q.includes('"a\\"b\\\\c\\nd"'), q);

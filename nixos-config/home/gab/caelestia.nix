@@ -358,6 +358,17 @@ in
         import qs.modules.idepicker' \
           --replace-fail '    ControlCenter {}' '    ControlCenter {}
             IdePicker {}'
+
+        # Command Bar (#11), nas duas variantes: Super + Space chama caelestia:commandBar.
+        # O logic.js vai junto (import "logic.js" no CommandBar.qml).
+        mkdir -p modules/commandbar
+        cp ${../../files/caelestia/commandbar/CommandBar.qml} modules/commandbar/CommandBar.qml
+        cp ${../../files/caelestia/commandbar/logic.js} modules/commandbar/logic.js
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.idepicker' 'import qs.modules.idepicker
+        import qs.modules.commandbar' \
+          --replace-fail '    IdePicker {}' '    IdePicker {}
+            CommandBar {}'
       '';
     });
 

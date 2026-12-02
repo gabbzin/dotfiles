@@ -38,7 +38,7 @@ function fileQuery(term, limit) {
     if (t.length < MIN_FILE_QUERY)
         return "";
     var s = sparqlString(t);
-    return "SELECT ?url ?mime WHERE { ?f a nfo:FileDataObject ; nie:url ?url ; nfo:fileName ?name ; " +
+    return "SELECT DISTINCT ?url ?mime WHERE { ?f a nfo:FileDataObject ; nie:url ?url ; nfo:fileName ?name ; " +
         "nie:interpretedAs ?ie . ?ie nie:mimeType ?mime . FILTER(CONTAINS(LCASE(?name), " + s + ")) } " +
         "ORDER BY DESC(STRSTARTS(LCASE(?name), " + s + ")) STRLEN(?url) LIMIT " + limit;
 }
