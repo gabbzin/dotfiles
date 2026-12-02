@@ -6,10 +6,14 @@
 // Só `function` e `var` no topo do arquivo: o loader dos testes roda isto num vm e só enxerga
 // declarações que viram propriedades do contexto.
 
+// logo: ícone do tema mostrado no começo da dock, só decorativo ("" esconde).
+// gif: caminho do GIF do gato ("" = o bongocat do Caelestia).
 var DEFAULTS = {
-    pinned: ["org.gnome.Nautilus", "brave-browser", "kitty", "code"],
+    logo: "nix-snowflake",
+    pinned: ["brave-browser", "kitty", "code"],
     metrics: ["cpu", "memory", "cpuTemp"],
-    cat: "music"
+    cat: "music",
+    gif: ""
 };
 
 var METRICS = ["cpu", "cpuTemp", "memory", "gpu", "gpuTemp", "storage"];
@@ -42,9 +46,11 @@ function parseConfig(text, previous) {
     }
     return {
         config: {
+            logo: typeof raw.logo === "string" ? raw.logo : DEFAULTS.logo,
             pinned: isStringArray(raw.pinned) ? raw.pinned : DEFAULTS.pinned,
             metrics: metrics,
-            cat: CAT_MODES.indexOf(raw.cat) >= 0 ? raw.cat : DEFAULTS.cat
+            cat: CAT_MODES.indexOf(raw.cat) >= 0 ? raw.cat : DEFAULTS.cat,
+            gif: typeof raw.gif === "string" ? raw.gif : DEFAULTS.gif
         },
         error: ""
     };
@@ -93,6 +99,14 @@ function dotCount(item) {
 // Janela maximizada (estado 1) não.
 function revealBlocked(windows, wsName) {
     return windows.some(function (w) { return w.ws === wsName && w.fullscreen === 2; });
+}
+
+// Preenchimento do anel de uma métrica (0 a 1): porcentagens como vêm, temperaturas sobre 100 °C.
+function metricRatio(id, v) {
+    if (isNaN(v))
+        return 0;
+    var r = id === "cpuTemp" || id === "gpuTemp" ? v / 100 : v;
+    return Math.max(0, Math.min(1, r));
 }
 
 function formatPercent(v) {

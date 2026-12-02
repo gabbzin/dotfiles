@@ -21,6 +21,7 @@ import Caelestia.I18n
 import Caelestia.Services
 import qs.components
 import qs.components.containers
+import qs.components.controls
 import qs.services
 import qs.utils
 import qs.modules.launcher.services
@@ -328,6 +329,20 @@ Scope {
                         anchors.centerIn: parent
                         spacing: Tokens.spacing.small
 
+                        // Logo (Nix por padrão), só decorativa.
+                        Item {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: root.config.logo !== ""
+                            implicitWidth: 44
+                            implicitHeight: 44
+
+                            IconImage {
+                                anchors.centerIn: parent
+                                implicitSize: 32
+                                source: Quickshell.iconPath(root.config.logo, true)
+                            }
+                        }
+
                         Row {
                             id: apps
 
@@ -368,7 +383,7 @@ Scope {
                             width: visible ? implicitWidth * height / Math.max(implicitHeight, 1) : 0
                             fillMode: AnimatedImage.PreserveAspectFit
                             asynchronous: true
-                            source: Paths.absolutePath(Config.paths.mediaGif)
+                            source: Paths.absolutePath(root.config.gif || Config.paths.mediaGif)
                             playing: win.shown && (root.config.cat === "always" || (root.config.cat === "music" && (Players.active?.isPlaying ?? false)))
                             speed: root.config.cat === "music" ? (Audio.beatTracker.bpm / Config.general.mediaGifSpeedAdjustment) || 1 : 1
                         }
@@ -579,50 +594,68 @@ Scope {
         }
     }
 
-    // Uma métrica: rótulo curto (ou termômetro) e o valor.
+    // Uma métrica: anel de progresso com o ícone dentro e o valor ao lado. Acima de 80% o anel
+    // ondula (o mesmo efeito do player do dashboard); acima de 90% fica na cor de erro.
     component MetricChip: Row {
         id: chip
 
         required property string modelData
+        readonly property real raw: {
+            switch (modelData) {
+            case "cpu":
+                return Cpu.percentage;
+            case "cpuTemp":
+                return Cpu.temperature;
+            case "memory":
+                return Memory.percentage;
+            case "gpu":
+                return Gpu.percentage;
+            case "gpuTemp":
+                return Gpu.temperature;
+            case "storage":
+                return Storage.percentage;
+            }
+            return NaN;
+        }
+        readonly property real ratio: Logic.metricRatio(modelData, raw)
         readonly property bool temp: modelData === "cpuTemp" || modelData === "gpuTemp"
 
-        spacing: 4
+        spacing: 6
 
-        StyledText {
+        Item {
             anchors.verticalCenter: parent.verticalCenter
-            visible: text !== ""
-            text: ({ cpu: "CPU", memory: "RAM", gpu: "GPU", gpuTemp: "GPU", storage: "Disco" })[chip.modelData] ?? ""
-            color: Colours.palette.m3onSurfaceVariant
-            font: Tokens.font.body.small
-        }
+            implicitWidth: 34
+            implicitHeight: 34
 
-        MaterialIcon {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: chip.temp
-            text: "thermostat"
-            color: Colours.palette.m3onSurfaceVariant
-        }
-
-        StyledText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: {
-                switch (chip.modelData) {
-                case "cpu":
-                    return Logic.formatPercent(Cpu.percentage);
-                case "cpuTemp":
-                    return Units.formatSensorTemp(Cpu.temperature);
-                case "memory":
-                    return Logic.formatPercent(Memory.percentage);
-                case "gpu":
-                    return Logic.formatPercent(Gpu.percentage);
-                case "gpuTemp":
-                    return Units.formatSensorTemp(Gpu.temperature);
-                case "storage":
-                    return Logic.formatPercent(Storage.percentage);
-                }
-                return "";
+            CircularProgress {
+                anchors.fill: parent
+                value: chip.ratio
+                strokeWidth: 3
+                wavy: chip.ratio > 0.8
+                fgColour: chip.ratio > 0.9 ? Colours.palette.m3error : Colours.palette.m3primary
+                bgColour: Colours.palette.m3secondaryContainer
             }
-            font: Tokens.font.body.small
+
+            MaterialIcon {
+                anchors.centerIn: parent
+                text: ({ cpu: "memory", cpuTemp: "thermostat", memory: "memory_alt", gpu: "developer_board", gpuTemp: "thermostat", storage: "hard_disk" })[chip.modelData] ?? ""
+                color: Colours.palette.m3onSurfaceVariant
+            }
+        }
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+
+            StyledText {
+                text: chip.temp ? Units.formatSensorTemp(chip.raw) : Logic.formatPercent(chip.raw)
+                font: Tokens.font.body.small
+            }
+
+            StyledText {
+                text: ({ cpu: "CPU", cpuTemp: "CPU", memory: "RAM", gpu: "GPU", gpuTemp: "GPU", storage: "Disco" })[chip.modelData] ?? ""
+                color: Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.label.small
+            }
         }
     }
 

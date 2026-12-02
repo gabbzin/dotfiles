@@ -5,9 +5,11 @@ import { loadLogic, plain } from "./load-logic.mjs";
 
 const L = loadLogic();
 const DEFAULTS = {
-  pinned: ["org.gnome.Nautilus", "brave-browser", "kitty", "code"],
+  logo: "nix-snowflake",
+  pinned: ["brave-browser", "kitty", "code"],
   metrics: ["cpu", "memory", "cpuTemp"],
   cat: "music",
+  gif: "",
 };
 
 test("DEFAULTS match the spec", () => {
@@ -15,8 +17,8 @@ test("DEFAULTS match the spec", () => {
 });
 
 test("parseConfig reads a valid file", () => {
-  const r = plain(L.parseConfig('{"pinned":["kitty"],"metrics":["gpu"],"cat":"off"}', null));
-  assert.deepEqual(r, { config: { pinned: ["kitty"], metrics: ["gpu"], cat: "off" }, error: "" });
+  const r = plain(L.parseConfig('{"logo":"","pinned":["kitty"],"metrics":["gpu"],"cat":"off","gif":"/home/gab/gato.gif"}', null));
+  assert.deepEqual(r, { config: { logo: "", pinned: ["kitty"], metrics: ["gpu"], cat: "off", gif: "/home/gab/gato.gif" }, error: "" });
 });
 
 test("parseConfig keeps the previous config when the JSON is invalid (mid-edit)", () => {
@@ -42,6 +44,19 @@ test("parseConfig: unknown cat mode is music; wrong-typed pinned is the default"
   assert.equal(r.config.cat, "music");
   assert.deepEqual(r.config.pinned, DEFAULTS.pinned);
   assert.deepEqual(r.config.metrics, DEFAULTS.metrics);
+});
+
+test("parseConfig: wrong-typed logo and gif fall back to the defaults", () => {
+  const r = plain(L.parseConfig('{"logo":3,"gif":["x"]}', null));
+  assert.equal(r.config.logo, "nix-snowflake");
+  assert.equal(r.config.gif, "");
+});
+
+test("metricRatio: percentages as they come, temperatures over 100 °C, clamped", () => {
+  assert.equal(L.metricRatio("cpu", 0.42), 0.42);
+  assert.equal(L.metricRatio("cpuTemp", 54), 0.54);
+  assert.equal(L.metricRatio("gpuTemp", 130), 1);
+  assert.equal(L.metricRatio("memory", NaN), 0);
 });
 
 test("parseConfig accepts an empty metrics list (hides the corner)", () => {

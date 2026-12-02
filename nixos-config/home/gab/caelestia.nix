@@ -59,13 +59,17 @@ let
   };
 
   # Dock do Nava (#12): ~/.config/caelestia/dock.json, recarregado ao vivo.
+  # logo: ícone do tema no começo da dock, só decorativo ("" esconde).
   # pinned: ids de .desktop (sem a extensão), na ordem da dock.
   # metrics: cpu, cpuTemp, memory, gpu, gpuTemp, storage (na ordem; [] esconde o canto).
   # cat: "music" (anima com música, no ritmo), "always" ou "off".
+  # gif: caminho do GIF do gato ("" = o bongocat do Caelestia; aceita ~).
   dock = {
-    pinned = [ "org.gnome.Nautilus" "brave-browser" "kitty" "code" ];
+    logo = "nix-snowflake";
+    pinned = [ "brave-browser" "kitty" "code" ];
     metrics = [ "cpu" "memory" "cpuTemp" ];
     cat = "music";
+    gif = "";
   };
 
   # Seletor de IDE (Super + I, #25). A ordem vira o atalho numérico (1, 2, 3...).
