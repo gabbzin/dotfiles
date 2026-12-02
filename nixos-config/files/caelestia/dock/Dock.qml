@@ -89,12 +89,26 @@ Scope {
             readonly property int margin: 10
             readonly property bool focusedScreen: Hypr.monitorFor(modelData) === Hypr.focusedMonitor
             readonly property bool blocked: Logic.revealBlocked(root.windowList, Hypr.monitorFor(modelData)?.activeWorkspace?.name ?? "")
-            readonly property bool hovered: stripHover.hovered || dockHover.hovered
+            readonly property bool hovered: stripHover.hovered || dockHover.hovered || (popupOpen && popupHover.hovered)
             property bool revealed: false
             // App do popup de miniaturas ("" = fechado) e o ícone onde ele se ancora.
             property string popupApp: ""
             property Item popupAnchor: null
             readonly property bool popupOpen: popupApp !== ""
+            // Item vivo do popup: acompanha as janelas abrindo e fechando.
+            readonly property var popupItem: root.items.find(i => i.appId === popupApp) ?? null
+            property real popupCenterX: 0
+
+            // App fechou ou ficou com uma janela só: o popup não tem mais o que escolher.
+            onPopupItemChanged: {
+                if (popupOpen && (popupItem?.windows.length ?? 0) <= 1)
+                    popupApp = "";
+            }
+
+            onPopupAppChanged: {
+                if (popupOpen && popupAnchor)
+                    popupCenterX = popupAnchor.mapToItem(contentItem, popupAnchor.width / 2, 0).x;
+            }
             readonly property bool shown: revealed || (root.ipcOpen && focusedScreen)
 
             function hide(): void {
@@ -168,6 +182,12 @@ Scope {
                     width: win.shown ? dockArea.width : 0
                     height: win.shown ? dockArea.height : 0
                 }
+                Region {
+                    x: popup.x
+                    y: popup.y
+                    width: win.shown && win.popupOpen ? popup.width : 0
+                    height: win.shown && win.popupOpen ? popup.height : 0
+                }
             }
 
             Timer {
@@ -191,6 +211,58 @@ Scope {
 
                 HoverHandler {
                     id: stripHover
+                }
+            }
+
+            // Popup de miniaturas, acima do ícone (preso dentro da tela). A margem de baixo encosta
+            // no painel: o mouse vai de um ao outro sem sair de uma área com hover.
+            Item {
+                id: popup
+
+                readonly property int gap: 8
+
+                x: Math.max(win.margin, Math.min(win.popupCenterX - width / 2, win.width - width - win.margin))
+                anchors.bottom: dockArea.top
+                width: popupPanel.width
+                height: popupPanel.height + gap
+                visible: opacity > 0
+                opacity: win.shown && win.popupOpen ? 1 : 0
+
+                Behavior on opacity {
+                    NavaAnim {
+                        duration: 200
+                    }
+                }
+
+                HoverHandler {
+                    id: popupHover
+                }
+
+                StyledRect {
+                    id: popupPanel
+
+                    readonly property int padding: Tokens.padding.small
+
+                    anchors.top: parent.top
+                    implicitWidth: thumbs.implicitWidth + padding * 2
+                    implicitHeight: thumbs.implicitHeight + padding * 2
+                    radius: Tokens.rounding.large
+                    color: Qt.alpha(Colours.palette.m3surfaceContainer, 0.88)
+
+                    Row {
+                        id: thumbs
+
+                        anchors.centerIn: parent
+                        spacing: Tokens.spacing.small
+
+                        Repeater {
+                            model: win.popupItem?.windows ?? []
+
+                            Thumbnail {
+                                dock: win
+                            }
+                        }
+                    }
                 }
             }
 
@@ -349,6 +421,70 @@ Scope {
                 text: icon.entry?.name ?? icon.modelData.appId
                 font: Tokens.font.body.small
             }
+        }
+    }
+
+    // Miniatura ao vivo de uma janela, com o título embaixo. Clique leva até ela.
+    component Thumbnail: StyledRect {
+        id: thumb
+
+        required property var modelData
+        required property var dock
+        readonly property var toplevel: Hypr.toplevels.values.find(t => t.address === modelData.address) ?? null
+
+        implicitWidth: 232
+        implicitHeight: shot.height + title.implicitHeight + Tokens.padding.small * 3
+        radius: Tokens.rounding.medium
+        color: "transparent"
+
+        StateLayer {
+            radius: thumb.radius
+            color: Colours.palette.m3onSurface
+            onClicked: {
+                root.focusWindow(thumb.modelData.address);
+                thumb.dock.hide();
+            }
+        }
+
+        Item {
+            id: shot
+
+            anchors.top: parent.top
+            anchors.topMargin: Tokens.padding.small
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 216
+            height: 136
+
+            ScreencopyView {
+                id: view
+
+                anchors.centerIn: parent
+                captureSource: thumb.dock.popupOpen ? (thumb.toplevel?.wayland ?? null) : null
+                live: thumb.dock.popupOpen
+                constraintSize.width: shot.width
+                constraintSize.height: shot.height
+            }
+
+            // Sem quadro (janela em outro workspace que ainda não desenhou): o ícone do app.
+            IconImage {
+                anchors.centerIn: parent
+                implicitSize: 48
+                visible: !view.hasContent
+                source: Icons.getAppIcon(thumb.toplevel?.lastIpcObject?.class ?? "", "application-x-executable")
+            }
+        }
+
+        StyledText {
+            id: title
+
+            anchors.top: shot.bottom
+            anchors.topMargin: Tokens.padding.small
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: shot.width
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: thumb.modelData.title
+            font: Tokens.font.body.small
         }
     }
 
