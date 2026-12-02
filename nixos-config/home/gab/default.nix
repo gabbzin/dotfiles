@@ -17,6 +17,7 @@
       ./editors.nix
       ./tools.nix
       ./packages.nix
+      ./files.nix
     ];
   };
 

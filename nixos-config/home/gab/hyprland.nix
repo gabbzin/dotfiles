@@ -16,7 +16,7 @@
       terminal = "kitty",
       browser = "brave",
       editor = "code",
-      fileExplorer = "dolphin",
+      fileExplorer = "nautilus",
       audioSettings = "pwvucontrol",
 
       cursorTheme = "Bibata-Modern-Ice",
