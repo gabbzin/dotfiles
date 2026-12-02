@@ -35,6 +35,12 @@
     ];
   };
 
+  # ~/SDKs guarda SDKs de ferramentas (Android, …): milhares de arquivos que só poluiriam a busca.
+  # O .trackerignore tira a pasta inteira do índice, inclusive o que for adicionado depois.
+  home.file."SDKs/.trackerignore".text = "";
+  # O SDK do Android saiu de ~/Android/Sdk (o caminho que o Flutter procura sem a variável).
+  home.sessionVariables.ANDROID_HOME = "$HOME/SDKs/Android/Sdk";
+
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {

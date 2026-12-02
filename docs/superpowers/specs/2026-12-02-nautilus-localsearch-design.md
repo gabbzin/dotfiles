@@ -44,6 +44,10 @@ Trocar o Dolphin pelo Nautilus nas duas variantes e ligar o índice de arquivos 
     `node_modules`, `target`, `dist`, `build`, `vendor`
   - `ignored-directories-with-content`: padrão **sem** `.git` (os 29 repositórios entram)
   - pastas e arquivos ocultos já ficam fora no localsearch.
+  - `~/SDKs` (decidido depois da revisão): pasta para SDKs de ferramentas, fora do índice por um
+    `~/SDKs/.trackerignore` declarado no Nix. O SDK do Android (~28 mil arquivos, quase metade do
+    índice) saiu de `~/Android` para `~/SDKs/Android`, com `ANDROID_HOME` no caminho novo. O
+    Android Studio, os `local.properties` e o AVD foram atualizados à mão (fora do repo).
   Medido em 2026-12-02: ~75 mil arquivos nesse recorte.
 
 ## Critérios de aceite
