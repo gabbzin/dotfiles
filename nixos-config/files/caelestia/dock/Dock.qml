@@ -15,11 +15,13 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import Caelestia.Config
 import qs.components
 import qs.components.containers
 import qs.services
 import qs.utils
+import qs.modules.launcher.services
 
 Scope {
     id: root
@@ -36,6 +38,13 @@ Scope {
                 ws: t.workspace?.name ?? "",
                 fullscreen: t.lastIpcObject?.fullscreen ?? 0
             }))
+
+    // Fixados + abertos (logic.js). App sem .desktop fica com a classe como id.
+    readonly property var items: Logic.buildItems(config.pinned, windowList, Hypr.activeToplevel?.address ?? "", cls => DesktopEntries.heuristicLookup(cls)?.id ?? "", id => !!DesktopEntries.byId(id))
+
+    function focusWindow(address: string): void {
+        Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ window = "address:0x${address}" })` : `focuswindow address:0x${address}`);
+    }
 
     FileView {
         path: `${Paths.config}/dock.json`
@@ -82,12 +91,41 @@ Scope {
             readonly property bool blocked: Logic.revealBlocked(root.windowList, Hypr.monitorFor(modelData)?.activeWorkspace?.name ?? "")
             readonly property bool hovered: stripHover.hovered || dockHover.hovered
             property bool revealed: false
-            property bool popupOpen: false
+            // App do popup de miniaturas ("" = fechado) e o ícone onde ele se ancora.
+            property string popupApp: ""
+            property Item popupAnchor: null
+            readonly property bool popupOpen: popupApp !== ""
             readonly property bool shown: revealed || (root.ipcOpen && focusedScreen)
 
             function hide(): void {
                 revealed = false;
-                popupOpen = false;
+                popupApp = "";
+                root.ipcOpen = false;
+            }
+
+            function activate(item: var, icon: Item): void {
+                switch (Logic.clickAction(item)) {
+                case "launch":
+                    {
+                        const entry = DesktopEntries.byId(item.appId);
+                        if (entry)
+                            Apps.launch(entry);
+                        hide();
+                        break;
+                    }
+                case "focus":
+                    root.focusWindow(item.windows[0].address);
+                    hide();
+                    break;
+                case "previews":
+                    if (popupApp === item.appId) {
+                        popupApp = "";
+                    } else {
+                        popupAnchor = icon;
+                        popupApp = item.appId;
+                    }
+                    break;
+                }
             }
 
             onHoveredChanged: {
@@ -207,10 +245,109 @@ Scope {
                         Row {
                             id: apps
 
-                            spacing: Tokens.spacing.small
+                            spacing: Tokens.spacing.extraSmall
+
+                            Repeater {
+                                model: root.items
+
+                                DockIcon {
+                                    dock: win
+                                    height: panel.height
+                                }
+                            }
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // Ícone de um app: imagem, pontos de janelas abertas e o nome acima no hover.
+    component DockIcon: Item {
+        id: icon
+
+        required property var modelData
+        required property var dock
+        readonly property var entry: DesktopEntries.byId(modelData.appId)
+        readonly property int dots: Logic.dotCount(modelData)
+
+        implicitWidth: 48
+
+        StyledRect {
+            id: tile
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            implicitWidth: 44
+            implicitHeight: 44
+            radius: Tokens.rounding.medium
+            color: icon.dock.popupApp === icon.modelData.appId ? Qt.alpha(Colours.palette.m3primary, 0.16) : "transparent"
+
+            StateLayer {
+                id: state
+
+                radius: tile.radius
+                color: Colours.palette.m3onSurface
+                onClicked: icon.dock.activate(icon.modelData, icon)
+            }
+
+            IconImage {
+                anchors.centerIn: parent
+                implicitSize: 36
+                source: icon.entry ? Quickshell.iconPath(icon.entry.icon, "application-x-executable") : Icons.getAppIcon(icon.modelData.appId, "application-x-executable")
+            }
+        }
+
+        // Um ponto por janela (até 3); com a janela focada, primários e o primeiro em pílula.
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 3
+            spacing: 3
+
+            Repeater {
+                model: icon.dots
+
+                StyledRect {
+                    required property int index
+
+                    implicitWidth: icon.modelData.focused && index === 0 ? 12 : 4
+                    implicitHeight: 4
+                    radius: 2
+                    color: icon.modelData.focused ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+
+                    Behavior on implicitWidth {
+                        NavaAnim {}
+                    }
+                }
+            }
+        }
+
+        // Nome do app acima do ícone, no hover (só sem popup aberto).
+        StyledRect {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.top
+            anchors.bottomMargin: 10
+            implicitWidth: label.implicitWidth + Tokens.padding.medium * 2
+            implicitHeight: label.implicitHeight + Tokens.padding.small * 2
+            radius: Tokens.rounding.full
+            color: Qt.alpha(Colours.palette.m3surfaceContainer, 0.95)
+            opacity: state.containsMouse && !icon.dock.popupOpen ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                NavaAnim {
+                    duration: 150
+                }
+            }
+
+            StyledText {
+                id: label
+
+                anchors.centerIn: parent
+                text: icon.entry?.name ?? icon.modelData.appId
+                font: Tokens.font.body.small
             }
         }
     }
