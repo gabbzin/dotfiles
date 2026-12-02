@@ -95,6 +95,24 @@
   services.gnome.gcr-ssh-agent.enable = false;
   programs.dconf.enable = true;
 
+  # Índice de arquivos do GNOME (#14): usado pelo Nautilus e pela Command Bar (#11).
+  # O que entra no índice fica no home/gab/files.nix (dconf do miner).
+  services.gnome.localsearch.enable = true;
+  services.gnome.tinysparql.enable = true;
+  # O miner não sobe sozinho fora do GNOME: o autostart dele é OnlyShowIn=GNOME;KDE;XFCE;…
+  # e a unidade não tem [Install] (só ativação D-Bus). Sobe com a sessão gráfica (UWSM), e só
+  # depois dela: a unidade tem ConditionEnvironment=XDG_SESSION_CLASS=user, variável que o UWSM
+  # importa no início da sessão. Partindo antes, a condição falha e a unidade é pulada em silêncio.
+  systemd.user.services.localsearch-3 = {
+    wantedBy = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+  };
+
+  # Lixeira, pendrive, celular e rede no Nautilus.
+  services.gvfs.enable = true;
+  services.udisks2.enable = true;
+
   # gpu-screen-recorder exige cap_sys_admin no gsr-kms-server (store é
   # read-only: setcap direto impossível). Wrapper com a capability.
   security.wrappers.gsr-kms-server = {
