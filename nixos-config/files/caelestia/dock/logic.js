@@ -53,6 +53,8 @@ function parseConfig(text, previous) {
 // Itens da dock: fixados (que existem) na ordem da config, depois os abertos não fixados na ordem
 // das janelas. Janelas do mesmo app viram um item; app sem .desktop usa a própria classe como id.
 // Janela sem workspace fica fora (já fechou e ficou na lista do Quickshell, como a do Spotify).
+// Sem títulos de propósito: o título muda o tempo todo (o spinner do terminal) e cada mudança
+// recriaria os ícones da dock. A miniatura lê o título direto da janela.
 function buildItems(pinned, windows, focusedAddress, appIdOf, hasEntry) {
     var items = [];
     var byId = {};
@@ -71,7 +73,7 @@ function buildItems(pinned, windows, focusedAddress, appIdOf, hasEntry) {
             return;
         var id = appIdOf(w.cls) || w.cls;
         var item = byId[id] || add(id, false);
-        item.windows.push({ address: w.address, title: w.title });
+        item.windows.push({ address: w.address });
         if (w.address === focusedAddress)
             item.focused = true;
     });

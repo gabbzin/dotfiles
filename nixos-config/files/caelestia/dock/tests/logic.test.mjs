@@ -62,7 +62,13 @@ test("buildItems: pinned first in config order, open pinned app keeps its slot",
 test("buildItems groups windows of the same app and marks the focused one", () => {
   const items = plain(L.buildItems([], [win("a", "kitty"), win("b", "Code"), win("c", "kitty")], "c", appIdOf, hasEntry));
   assert.deepEqual(ids(items), ["kitty:a,c!", "code:b"]);
-  assert.deepEqual(items[0].windows[1], { address: "c", title: "kitty" });
+  assert.deepEqual(items[0].windows[1], { address: "c" });
+});
+
+test("buildItems ignores titles, so a title change does not change the items", () => {
+  const a = plain(L.buildItems([], [win("a", "kitty", "1", "⠋ claude")], "", appIdOf, hasEntry));
+  const b = plain(L.buildItems([], [win("a", "kitty", "1", "⠙ claude")], "", appIdOf, hasEntry));
+  assert.equal(JSON.stringify(a), JSON.stringify(b));
 });
 
 test("buildItems drops ghost windows (no workspace) and pinned apps without an entry", () => {

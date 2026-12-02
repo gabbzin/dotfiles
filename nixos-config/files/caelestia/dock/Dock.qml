@@ -32,17 +32,29 @@ Scope {
     // Aberta pelo IPC (teste): mostra na tela focada e não esconde sozinha.
     property bool ipcOpen: false
 
-    // Janelas do Hyprland no formato da logic.js (o mesmo da Command Bar, mais o estado de tela cheia).
+    // Janelas do Hyprland no formato da logic.js (sem título: ver buildItems; com o estado de tela cheia).
     readonly property var windowList: Hypr.toplevels.values.map(t => ({
                 address: t.address,
-                title: t.title ?? "",
                 cls: t.lastIpcObject?.class ?? "",
                 ws: t.workspace?.name ?? "",
                 fullscreen: t.lastIpcObject?.fullscreen ?? 0
             }))
 
     // Fixados + abertos (logic.js). App sem .desktop fica com a classe como id.
-    readonly property var items: Logic.buildItems(config.pinned, windowList, Hypr.activeToplevel?.address ?? "", cls => DesktopEntries.heuristicLookup(cls)?.id ?? "", id => !!DesktopEntries.byId(id))
+    readonly property var computedItems: Logic.buildItems(config.pinned, windowList, Hypr.activeToplevel?.address ?? "", cls => DesktopEntries.heuristicLookup(cls)?.id ?? "", id => !!DesktopEntries.byId(id))
+    // O modelo do Repeater só troca quando os itens mudam de verdade: o windowList é refeito a cada
+    // evento do Hyprland, e um array novo recriaria todos os ícones (hover piscando, clique perdido).
+    property var items: []
+    property string itemsKey: ""
+
+    onComputedItemsChanged: {
+        const key = JSON.stringify(computedItems);
+        if (key !== itemsKey) {
+            itemsKey = key;
+            items = computedItems;
+        }
+    }
+    Component.onCompleted: computedItemsChanged()
 
     function focusWindow(address: string): void {
         Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ window = "address:0x${address}" })` : `focuswindow address:0x${address}`);
@@ -562,7 +574,7 @@ Scope {
             width: shot.width
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
-            text: thumb.modelData.title
+            text: thumb.toplevel?.title ?? ""
             font: Tokens.font.body.small
         }
     }
