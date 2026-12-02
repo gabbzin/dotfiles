@@ -50,4 +50,8 @@
       "x-scheme-handler/t3code" = "com.t3tools.T3Code.desktop";
     };
   };
+  # Um app pode gravar no mimeapps.list (ex.: "Sempre usar este app" no Nautilus) e trocar o
+  # symlink por um arquivo comum. Sem force, o próximo switch tentaria fazer backup e falharia
+  # se o mimeapps.list.backup já existisse. Vale o que está declarado aqui.
+  xdg.configFile."mimeapps.list".force = true;
 }

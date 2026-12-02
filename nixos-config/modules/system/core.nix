@@ -100,8 +100,14 @@
   services.gnome.localsearch.enable = true;
   services.gnome.tinysparql.enable = true;
   # O miner não sobe sozinho fora do GNOME: o autostart dele é OnlyShowIn=GNOME;KDE;XFCE;…
-  # e a unidade não tem [Install] (só ativação D-Bus). Sobe com a sessão gráfica (UWSM).
-  systemd.user.services.localsearch-3.wantedBy = [ "graphical-session.target" ];
+  # e a unidade não tem [Install] (só ativação D-Bus). Sobe com a sessão gráfica (UWSM), e só
+  # depois dela: a unidade tem ConditionEnvironment=XDG_SESSION_CLASS=user, variável que o UWSM
+  # importa no início da sessão. Partindo antes, a condição falha e a unidade é pulada em silêncio.
+  systemd.user.services.localsearch-3 = {
+    wantedBy = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+  };
 
   # Lixeira, pendrive, celular e rede no Nautilus.
   services.gvfs.enable = true;

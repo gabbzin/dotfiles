@@ -186,6 +186,6 @@ gh pr create --base epic/nava --title "feat(home)!: #14 nautilus como gerenciado
 ```
 Corpo (português): o que muda (Nautilus, apps padrão no Nix, localsearch, gvfs/udisks2), como testar (Steps 3–5), `Closes #14`, e no fim:
 ```
-BREAKING CHANGE: pastas passam a abrir no Nautilus em vez do VS Code, e o ~/.config/mimeapps.list vira gerenciado pelo home-manager (apps não conseguem mais gravar padrões nele; o arquivo antigo fica em mimeapps.list.backup).
+BREAKING CHANGE: pastas passam a abrir no Nautilus em vez do VS Code, e o ~/.config/mimeapps.list vira gerenciado pelo home-manager: um padrão gravado por um app (ex.: "Sempre usar este app") se perde no próximo `up`; padrões novos se declaram em home/gab/files.nix. O arquivo antigo fica em mimeapps.list.backup.
 ```
 seguido da linha de atribuição do Claude Code. Não mergear.

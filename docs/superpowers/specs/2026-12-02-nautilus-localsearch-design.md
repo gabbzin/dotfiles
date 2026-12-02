@@ -25,15 +25,16 @@ Trocar o Dolphin pelo Nautilus nas duas variantes e ligar o índice de arquivos 
   `inode/directory → VS Code` não está escrito em lugar nenhum, vem de o `code.desktop` ser o
   primeiro app registrado. O Nix passa a declarar essas 7 entradas mais
   `inode/directory = org.gnome.Nautilus.desktop`. O arquivo antigo sai do caminho pelo
-  `home-manager.backupFileExtension = "backup"` que já existe (vira `mimeapps.list.backup`;
-  se esse backup já existir, o switch falha e é preciso apagá-lo antes). Efeito colateral:
-  apps que tentarem gravar um padrão novo nele (ex.: "definir como navegador padrão") falham,
-  e o padrão novo passa a ser declarado no Nix.
+  `home-manager.backupFileExtension = "backup"` que já existe (vira `mimeapps.list.backup`), e o
+  arquivo gerado tem `force = true`: um app pode gravar nele (ex.: "Sempre usar este app" no
+  Nautilus, `xdg-mime default`), mas a gravação se perde no próximo switch, sem quebrar o
+  switch. Um padrão novo que deva ficar é declarado no Nix.
 - NixOS: `services.gnome.localsearch.enable = true` e `services.gnome.tinysparql.enable = true`.
   **O miner não sobe sozinho no Hyprland**: o autostart dele é `OnlyShowIn=GNOME;KDE;XFCE;…`
   e a unidade `localsearch-3.service` não tem `[Install]` (só ativação D-Bus). Então:
-  `systemd.user.services.localsearch-3.wantedBy = [ "graphical-session.target" ]`. A condição
-  da unidade (`XDG_SESSION_CLASS=user`) já vale no ambiente do UWSM (conferido).
+  `systemd.user.services.localsearch-3` com `wantedBy`, `after` e `partOf` =
+  `graphical-session.target`. O `after` é obrigatório: a condição da unidade
+  (`XDG_SESSION_CLASS=user`) só passa a valer depois que o UWSM importa o ambiente da sessão.
 - NixOS: `services.gvfs.enable = true` e `services.udisks2.enable = true` (decisão minha:
   hoje os dois estão desligados, e sem eles o Nautilus fica sem lixeira, sem montar pendrive
   e sem celular/rede).
