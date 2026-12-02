@@ -164,7 +164,7 @@ create_bind(vars.kbTodoWs, fn.toggle("todo"))
 -- Apps
 create_bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))
 create_bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser))
-create_bind(vars.kbEditor, hl.dsp.exec_cmd(vars.editor))
+create_bind(vars.kbIdePicker, hl.dsp.global("caelestia:idePicker"))
 -- Control Center: só nas variantes que definem o atalho (hoje, o Nava)
 if vars.kbControlCenter then
     create_bind(vars.kbControlCenter, hl.dsp.global("caelestia:controlCenter"))
