@@ -63,6 +63,17 @@ in
   # Na bateria continua suspendendo. Com monitor externo ("docked") o padrão já é ignorar.
   services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
 
+  # Tampa fechada na bateria: suspende e, se passar de 30 min, hiberna.
+  # Motivo: às vezes o s2idle do AMD não chega no sono profundo do hardware
+  # (/sys/power/suspend_stats/last_hw_sleep ≈ 0 numa suspensão de 1h+) e o note
+  # esquenta na mochila. Hibernando, ele desliga de verdade depois do prazo.
+  services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "30min";
+
+  # Hibernação grava a RAM na partição de swap (~8,8 GiB; o kernel comprime e
+  # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
+  boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
+
   # Digital (ELAN 04f3:0c8c): login por senha (SDDM) + sudo com digital.
   # Se fprintd-enroll disser "no devices", ligar tod: services.fprintd.tod.enable = true.
   services.fprintd.enable = true;
