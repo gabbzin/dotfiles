@@ -58,6 +58,21 @@ let
     };
   };
 
+  # Dock do Nava (#12): ~/.config/caelestia/dock.json, recarregado ao vivo.
+  # logo: ícone do tema no começo da dock, só decorativo ("" esconde).
+  # pinned: ids de .desktop (sem a extensão), na ordem da dock.
+  # metrics: cpu, cpuTemp, memory, gpu, gpuTemp, storage (na ordem; [] esconde o canto).
+  # cat: "music" (anima com música, no ritmo), "always" ou "off".
+  # gif: caminho do GIF do gato ("" = o bongocat do Caelestia; aceita ~).
+  dock = {
+    logo = "nix-snowflake";
+    pinned = [ "brave-browser" "kitty" "code" ];
+    metrics = [ "cpu" "memory" "cpuTemp" ];
+    cat = "music";
+    # Kakashi (arquivo local, fora do repositório).
+    gif = "~/gifs/kakshi.gif";
+  };
+
   # Seletor de IDE (Super + I, #25). A ordem vira o atalho numérico (1, 2, 3...).
   # `icon` é o nome do ícone do tema (o mesmo do Icon= do .desktop).
   vscodeProfiles = [ "Frontend" "Full Stack TS" ];
@@ -369,6 +384,16 @@ in
         import qs.modules.commandbar' \
           --replace-fail '    IdePicker {}' '    IdePicker {}
             CommandBar {}'
+
+        # Dock (#12), só no Nava (o próprio Dock.qml confere a variante).
+        mkdir -p modules/dock
+        cp ${../../files/caelestia/dock/Dock.qml} modules/dock/Dock.qml
+        cp ${../../files/caelestia/dock/logic.js} modules/dock/logic.js
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.commandbar' 'import qs.modules.commandbar
+        import qs.modules.dock' \
+          --replace-fail '    CommandBar {}' '    CommandBar {}
+            Dock {}'
       '';
     });
 
@@ -379,6 +404,7 @@ in
   xdg.configFile = {
     "caelestia/shell.json".enable = lib.mkForce false;
     "caelestia/ide-picker.json".text = builtins.toJSON idePicker;
+    "caelestia/dock.json".text = builtins.toJSON dock;
   } // lib.mapAttrs' (name: settings:
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
