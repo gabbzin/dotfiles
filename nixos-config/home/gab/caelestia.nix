@@ -355,8 +355,8 @@ in
         substituteInPlace modules/background/Background.qml \
           --replace-fail "model: Screens.screens.filter(" "model: Quickshell.screens.filter("
 
-        # Control Center do Nava (#10): módulo novo, registrado no shell.qml. Só abre pelo atalho
-        # global caelestia:controlCenter, que só o Nava liga (kbControlCenter no nava.lua).
+        # Control Center (#10): módulo novo, registrado no shell.qml. Abre pelo atalho global
+        # caelestia:controlCenter (Super + C, kbControlCenter no variables.lua), nas duas variantes.
         mkdir -p modules/controlcenter
         cp ${../../files/caelestia/ControlCenter.qml} modules/controlcenter/ControlCenter.qml
         substituteInPlace shell.qml \

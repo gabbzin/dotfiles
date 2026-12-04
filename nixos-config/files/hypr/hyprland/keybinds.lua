@@ -166,10 +166,7 @@ create_bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))
 create_bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser))
 create_bind(vars.kbIdePicker, hl.dsp.global("caelestia:idePicker"))
 create_bind(vars.kbCommandBar, hl.dsp.global("caelestia:commandBar"))
--- Control Center: só nas variantes que definem o atalho (hoje, o Nava)
-if vars.kbControlCenter then
-    create_bind(vars.kbControlCenter, hl.dsp.global("caelestia:controlCenter"))
-end
+create_bind(vars.kbControlCenter, hl.dsp.global("caelestia:controlCenter"))
 create_bind(vars.kbFileExplorer, hl.dsp.exec_cmd(vars.fileExplorer))
 create_bind(vars.kbAudioSettings, hl.dsp.exec_cmd(vars.audioSettings))
 
