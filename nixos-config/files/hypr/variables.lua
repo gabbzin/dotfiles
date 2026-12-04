@@ -18,7 +18,6 @@ return {
     gestureFingers             = 3,
     workspaceSwipeFingers      = 4,
     scrollMoveFingers          = 3, -- rola a fita de colunas do layout scrolling (#15)
-    gestureFingersMore         = 4,
 
     -- Blur
     blurEnabled                = true,

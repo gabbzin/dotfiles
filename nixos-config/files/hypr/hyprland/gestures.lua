@@ -21,10 +21,6 @@ hl.gesture({
     direction = "down",
     action    = fn.toggle("specialws"),
 })
-hl.gesture({
-    fingers   = vars.gestureFingersMore,
-    direction = "down",
-    action    = function()
-        hl.exec_cmd(vars.sleepGestureCmd)
-    end,
-})
+
+-- Sem gesto de suspender (era 4 dedos para baixo): com o swipe de workspace em 4 dedos (#15),
+-- um toque torto apagava a máquina. Suspender fica no Super + Shift + L e no menu de sessão.
