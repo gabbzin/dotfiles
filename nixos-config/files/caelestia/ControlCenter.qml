@@ -47,12 +47,15 @@ Scope {
     // (senão o conteúdo some antes da animação); é limpa quando a janela some.
     property string lastPage: ""
 
-    // Ao fechar, volta sempre para a tela principal do painel. Ao abrir, relê o limite de carga.
+    // Ao fechar, volta sempre para a tela principal do painel. Ao abrir, relê o limite de carga
+    // e o layout (pode ter mudado pelo `layout-mode` no terminal).
     onOpenChanged: {
-        if (!open)
+        if (!open) {
             pages.currentName = "";
-        else
+        } else {
             refreshCharge();
+            layoutStatus.running = true;
+        }
     }
 
     // Carga completa (#38): o script `battery-full-charge` (modules/system/hardware.nix) grava o
@@ -65,7 +68,10 @@ Scope {
         chargeStatus.running = true;
     }
 
-    Component.onCompleted: refreshCharge()
+    Component.onCompleted: {
+        refreshCharge();
+        layoutStatus.running = true;
+    }
 
     function toggleFullCharge(): void {
         chargeSet.command = ["battery-full-charge", fullCharge === "on" ? "off" : "on"];
@@ -97,6 +103,29 @@ Scope {
 
         interval: 1000
         onTriggered: root.refreshCharge()
+    }
+
+    // Layout das janelas (#15): o script `layout-mode` (home/gab/hyprland.nix) troca entre o
+    // scrolling (colunas) e o dwindle e guarda a escolha. "" = sem o script (o tile some).
+    property string windowLayout: ""
+
+    Process {
+        id: layoutStatus
+
+        command: ["layout-mode", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim();
+                root.windowLayout = (l === "scrolling" || l === "dwindle") ? l : "";
+            }
+        }
+    }
+
+    Process {
+        id: layoutSet
+
+        command: ["layout-mode", "toggle"]
+        onExited: layoutStatus.running = true
     }
 
     Connections {
@@ -287,6 +316,15 @@ Scope {
                         detail: checked ? "Até 100%" : `Limite em ${root.chargeEnd}%`
                         checked: root.fullCharge === "on"
                         onToggled: root.toggleFullCharge()
+                    }
+
+                    Tile {
+                        visible: root.windowLayout !== ""
+                        icon: "view_column"
+                        label: "Colunas"
+                        detail: checked ? "Scrolling" : "Lado a lado"
+                        checked: root.windowLayout === "scrolling"
+                        onToggled: layoutSet.running = true
                     }
                 }
 

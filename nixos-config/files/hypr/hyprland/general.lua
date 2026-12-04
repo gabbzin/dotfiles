@@ -1,10 +1,20 @@
 local vars = require("variables")
 
+-- Layout (#15): "scrolling" (padrão) ou "dwindle", escolhido em runtime pelo script `layout-mode`,
+-- que grava em ~/.local/state/caelestia/layout e troca na hora. Qualquer outra coisa vira scrolling.
+local function load_layout()
+    local f = io.open((os.getenv("HOME") or "") .. "/.local/state/caelestia/layout", "r")
+    if not f then return "scrolling" end
+    local content = f:read("*l")
+    f:close()
+    return content == "dwindle" and "dwindle" or "scrolling"
+end
+
 hl.config({
     general = {
         -- Scrolling (#15): colunas numa fita que rola, como no Niri. Layout nativo do Hyprland,
         -- sem o plugin hyprscroller. Vale para o sistema todo (as duas variantes).
-        layout          = "scrolling",
+        layout          = load_layout(),
 
         allow_tearing   = false, -- Allows `immediate` window rule to work
 

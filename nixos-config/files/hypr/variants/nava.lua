@@ -57,7 +57,7 @@ return {
         hl.animation({ leaf = "fadeLayers", enabled = true, speed = 5, bezier = "nava" })
         hl.animation({ leaf = "border", enabled = true, speed = 6, bezier = "nava" })
 
-        hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "nava", style = "slidefade 15%" })
+        hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "nava", style = "slidefadevert 15%" }) -- vertical (#15)
         hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "nava", style = "slidefadevert 15%" })
 
         hl.animation({ leaf = "layersIn", enabled = true, speed = 4, bezier = "nava", style = "slide" })

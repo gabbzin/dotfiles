@@ -2,13 +2,46 @@
 # - hypr-vars.lua: fundido em variables.lua pelo hyprland.lua do Caelestia.
 # - hypr-user.lua: executado por último (require no fim do hyprland.lua).
 # Sincronizar com upstream: diff -r files/hypr ~/GitHub/caelestia/hypr
-{ ... }:
+{ pkgs, ... }:
 
 {
   xdg.configFile."hypr" = {
     source = ../../files/hypr;
     recursive = true;
   };
+
+  # layout-mode [scrolling|dwindle|toggle|status] (#15): troca o layout das janelas sem rebuild.
+  # Grava a escolha em ~/.local/state/caelestia/layout (o general.lua lê no boot e em todo reload)
+  # e aplica na hora. O tile "Colunas" do Control Center (Nava) chama este script.
+  # O hyprctl vem do PATH da sessão, para casar com o Hyprland que está rodando.
+  home.packages = [
+    (pkgs.writeShellApplication {
+      name = "layout-mode";
+      runtimeInputs = [ pkgs.coreutils pkgs.libnotify ];
+      text = ''
+        state="$HOME/.local/state/caelestia/layout"
+        current=scrolling
+        if [ -r "$state" ] && [ "$(head -n1 "$state")" = dwindle ]; then current=dwindle; fi
+
+        case "''${1:-status}" in
+          status) echo "$current"; exit 0 ;;
+          toggle) if [ "$current" = scrolling ]; then new=dwindle; else new=scrolling; fi ;;
+          scrolling | dwindle) new="$1" ;;
+          *)
+            echo "uso: layout-mode scrolling|dwindle|toggle|status" >&2
+            exit 2
+            ;;
+        esac
+
+        mkdir -p "$(dirname "$state")"
+        printf '%s\n' "$new" > "$state"
+        hyprctl eval "hl.config({ general = { layout = \"$new\" } })" >/dev/null
+
+        if [ "$new" = scrolling ]; then label="Colunas (scrolling)"; else label="Lado a lado (dwindle)"; fi
+        notify-send -t 2000 "Layout" "$label" || true
+      '';
+    })
+  ];
 
   # Apps reais desta máquina + seus atalhos (launcher SÓ SUPER+D).
   xdg.configFile."caelestia/hypr-vars.lua".text = ''
