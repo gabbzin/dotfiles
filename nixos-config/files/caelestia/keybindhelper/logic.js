@@ -99,6 +99,19 @@ function isBindList(text) {
     }
 }
 
+// As combinações que a linha mostra. Uma sequência numerada (mesmos modificadores, tecla de um
+// dígito: os 10 workspaces) vira "primeira … última"; qualquer outra linha mostra todas, porque
+// a do meio costuma ser a ação oposta (ex.: Super + = na largura da coluna).
+function shownCombos(combos) {
+    var numbered = combos.length > 2 && combos.every(function (c) {
+        return c.length === combos[0].length && /^[0-9]$/.test(c[c.length - 1])
+            && c.slice(0, -1).join(" ") === combos[0].slice(0, -1).join(" ");
+    });
+    return numbered
+        ? { collapsed: true, combos: [combos[0], combos[combos.length - 1]] }
+        : { collapsed: false, combos: combos };
+}
+
 function normalize(s) {
     return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }

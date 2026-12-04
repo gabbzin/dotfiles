@@ -116,7 +116,6 @@ Scope {
             width: parent.width
             height: Math.min(parent.height, content.implicitHeight + padding * 2)
             clip: true
-            focus: root.hovered
 
             radius: Tokens.rounding.large
             color: Colours.tPalette.m3surfaceContainer
@@ -138,8 +137,6 @@ Scope {
             HoverHandler {
                 onHoveredChanged: root.hovered = hovered
             }
-
-            Keys.onEscapePressed: root.open = false
 
             ColumnLayout {
                 id: content
@@ -226,27 +223,28 @@ Scope {
                         font: Tokens.font.label.builders.small.weight(Font.Medium).build()
                     }
 
-                    delegate: Row {
+                    // Linha: teclas à esquerda, descrição à direita, as duas centralizadas na altura
+                    // da maior (RowLayout), para uma descrição de duas linhas não invadir a de cima.
+                    delegate: RowLayout {
                         id: row
 
                         required property var modelData
+                        readonly property var shown: Logic.shownCombos(modelData.combos)
 
                         width: ListView.view?.width ?? 0
-                        topPadding: Tokens.spacing.extraSmall
-                        bottomPadding: Tokens.spacing.extraSmall
-                        leftPadding: Tokens.padding.small
                         spacing: Tokens.spacing.medium
 
-                        // Teclas: no máximo duas combinações; mais que isso vira "primeira … última"
-                        // (os 10 workspaces, por exemplo).
-                        Column {
-                            id: keysCol
+                        Flow {
+                            Layout.preferredWidth: 160
+                            Layout.leftMargin: Tokens.padding.small
+                            Layout.topMargin: Tokens.spacing.extraSmall
+                            Layout.bottomMargin: Tokens.spacing.extraSmall
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 6
 
-                            width: 160
-                            spacing: 2
-
+                            // Sequência numerada (os 10 workspaces): "primeira … última".
                             Repeater {
-                                model: row.modelData.combos.length > 2 ? [row.modelData.combos[0], row.modelData.combos[row.modelData.combos.length - 1]] : row.modelData.combos
+                                model: row.shown.combos
 
                                 Row {
                                     id: combo
@@ -257,7 +255,7 @@ Scope {
                                     spacing: 3
 
                                     StyledText {
-                                        visible: combo.index === 1 && row.modelData.combos.length > 2
+                                        visible: combo.index === 1 && row.shown.collapsed
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "…"
                                         color: Colours.palette.m3onSurfaceVariant
@@ -291,8 +289,8 @@ Scope {
                         }
 
                         StyledText {
-                            width: row.width - keysCol.width - row.spacing - row.leftPadding
-                            anchors.verticalCenter: keysCol.verticalCenter
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
                             text: row.modelData.text
                             color: Colours.palette.m3onSurface
                             wrapMode: Text.WordWrap

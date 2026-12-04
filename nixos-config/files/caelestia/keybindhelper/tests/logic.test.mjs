@@ -65,3 +65,13 @@ test("isBindList tells a read failure from a list without descriptions", () => {
   assert.equal(L.isBindList("{}"), false);
   assert.equal(L.isBindList(JSON.stringify([B(64, "q", "")])), true);
 });
+
+test("shownCombos collapses only a numbered sequence", () => {
+  const ws = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => ["Super", String(n)]);
+  assert.deepEqual(plain(L.shownCombos(ws)), { collapsed: true, combos: [["Super", "1"], ["Super", "0"]] });
+});
+
+test("shownCombos keeps every combo of a mixed row", () => {
+  const width = [["Super", "-"], ["Super", "Alt", "←"], ["Super", "="], ["Super", "Alt", "→"]];
+  assert.deepEqual(plain(L.shownCombos(width)), { collapsed: false, combos: width });
+});
