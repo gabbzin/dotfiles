@@ -2,7 +2,9 @@ local vars = require("variables")
 
 hl.config({
     general = {
-        layout          = "dwindle",
+        -- Scrolling (#15): colunas numa fita que rola, como no Niri. Layout nativo do Hyprland,
+        -- sem o plugin hyprscroller. Vale para o sistema todo (as duas variantes).
+        layout          = "scrolling",
 
         allow_tearing   = false, -- Allows `immediate` window rule to work
 
@@ -29,6 +31,8 @@ hl.config({
         column_width             = 0.5,
         follow_focus             = true,
         follow_min_visible       = 0.0,
-        explicit_column_widths   = "0.35, 0.5, 0.65, 1.0",
+        explicit_column_widths   = "0.35, 0.5, 0.65, 1.0", -- Super + -/= alterna entre elas
+        wrap_focus               = false, -- Super + ← na primeira coluna não pula para a última
+        wrap_swapcol             = false, -- mover a coluna da ponta não dá a volta na fita
     },
 })

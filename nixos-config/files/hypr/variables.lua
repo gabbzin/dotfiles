@@ -17,6 +17,7 @@ return {
     touchpadScrollFactor       = 0.3,
     gestureFingers             = 3,
     workspaceSwipeFingers      = 4,
+    scrollMoveFingers          = 3, -- rola a fita de colunas do layout scrolling (#15)
     gestureFingersMore         = 4,
 
     -- Blur
@@ -91,6 +92,12 @@ return {
     kbWindowIncreaseWidth      = { "SUPER + Equal", "SUPER + ALT + Right" },
     kbWindowDecreaseHeight     = { "SUPER + SHIFT + Minus", "SUPER + ALT + Up" },
     kbWindowIncreaseHeight     = { "SUPER + SHIFT + Equal", "SUPER + ALT + Down" },
+
+    -- Layout scrolling (#15)
+    kbColumnMoveLeft           = "SUPER + bracketleft",
+    kbColumnMoveRight          = "SUPER + bracketright",
+    kbColumnConsumePrev        = "SUPER + SHIFT + bracketleft",  -- junta na coluna da esquerda (ou tira dela)
+    kbColumnConsumeNext        = "SUPER + SHIFT + bracketright", -- junta na coluna da direita (ou tira dela)
 
     kbMoveWindow               = "SUPER + Z",
     kbResizeWindow             = "SUPER + X",

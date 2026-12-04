@@ -13,6 +13,8 @@ hl.config({
 })
 
 hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", action = "workspace" })
+-- Layout scrolling (#15): deslizar na horizontal rola a fita de colunas, como no Niri.
+hl.gesture({ fingers = vars.scrollMoveFingers, direction = "horizontal", action = "scroll_move" })
 hl.gesture({ fingers = vars.gestureFingers, direction = "up", action = "special", workspace_name = "special" })
 hl.gesture({
     fingers   = vars.gestureFingers,

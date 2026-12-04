@@ -124,14 +124,37 @@ create_bind("SUPER + SHIFT + right", hl.dsp.window.move({ monitor = "r" }))
 create_bind("SUPER + SHIFT + ALT + left", fn.wsstep("move", -1))
 create_bind("SUPER + SHIFT + ALT + right", fn.wsstep("move", 1))
 
-create_bind(vars.kbWindowDecreaseWidth, fn.resize_active_window(-10, 0), repeating)
-create_bind(vars.kbWindowIncreaseWidth, fn.resize_active_window(10, 0), repeating)
+-- Largura: no layout scrolling (#15), tiled alterna entre as larguras prontas da coluna
+-- (scrolling.explicit_column_widths); flutuante continua mudando 10% por vez.
+local function width_step(dir)
+    local resize = fn.resize_active_window(10 * dir, 0)
+    return function()
+        local a = hl.get_active_window()
+        if a and a.floating then
+            resize()
+        else
+            hl.dispatch(hl.dsp.layout(dir > 0 and "colresize +conf" or "colresize -conf"))
+        end
+    end
+end
+create_bind(vars.kbWindowDecreaseWidth, width_step(-1), repeating)
+create_bind(vars.kbWindowIncreaseWidth, width_step(1), repeating)
 create_bind(vars.kbWindowDecreaseHeight, fn.resize_active_window(0, -10), repeating)
 create_bind(vars.kbWindowIncreaseHeight, fn.resize_active_window(0, 10), repeating)
 
 create_bind({ vars.kbMoveWindow, "SUPER + mouse:272" }, hl.dsp.window.drag(), mouse)
 create_bind({ vars.kbResizeWindow, "SUPER + mouse:273" }, hl.dsp.window.resize(), mouse)
-create_bind(vars.kbCenterWindow, hl.dsp.window.center())
+-- Tiled: centraliza a coluna na tela (layout scrolling); flutuante: centraliza a janela.
+create_bind(vars.kbCenterWindow, function()
+    local a = hl.get_active_window()
+    hl.dispatch(a and a.floating and hl.dsp.window.center() or hl.dsp.layout("center"))
+end)
+
+-- Layout scrolling (#15): mover a coluna na fita e juntar/separar janelas de colunas vizinhas.
+create_bind(vars.kbColumnMoveLeft, hl.dsp.layout("swapcol l"))
+create_bind(vars.kbColumnMoveRight, hl.dsp.layout("swapcol r"))
+create_bind(vars.kbColumnConsumePrev, hl.dsp.layout("consume_or_expel prev"))
+create_bind(vars.kbColumnConsumeNext, hl.dsp.layout("consume_or_expel next"))
 create_bind(vars.kbNormalizeWindow, function()
     hl.dispatch(hl.dsp.window.resize(fn.resize_by_screen(55, 70)))
     hl.dispatch(hl.dsp.window.center())

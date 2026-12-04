@@ -34,8 +34,8 @@
       windowGapsOut = 4,
       singleWindowGapsOut = 4,
 
-      -- Swipe de 3 dedos troca workspace (Caelestia usa 4; gesto de 3 dedos p/ cima/baixo continua indo pro special).
-      workspaceSwipeFingers = 3,
+      -- Trackpad (#15): 3 dedos na horizontal rolam as colunas do layout scrolling e 4 trocam de
+      -- workspace (padrão do variables.lua). 3 dedos para cima/baixo continuam indo pro special.
     }
   '';
 
