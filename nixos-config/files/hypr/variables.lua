@@ -122,6 +122,7 @@ return {
     kbIdePicker                = "SUPER + I", -- seletor de IDE
     kbCommandBar               = "SUPER + SPACE", -- Command Bar (#11): apps, janelas e arquivos
     kbControlCenter            = "SUPER + C", -- Control Center (#10), nas duas variantes
+    kbKeybindHelper            = "SUPER + H", -- helper de atalhos (#53): painel no canto com os atalhos
     kbFileExplorer             = "SUPER + E",
     kbAudioSettings            = "CTRL + ALT + V",
 

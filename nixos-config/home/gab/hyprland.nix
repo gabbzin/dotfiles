@@ -75,7 +75,7 @@
   # Resgates do dotfile antigo (dotfiles/hyprland, em análise).
   xdg.configFile."caelestia/hypr-user.lua".text = ''
     -- ALT+F4 também fecha a janela (hábito Windows).
-    hl.bind("ALT + F4", hl.dsp.window.close())
+    hl.bind("ALT + F4", hl.dsp.window.close(), { description = "Janelas: fecha a janela" })
 
     -- JARVIS: sem trava de workspace (regras removidas de propósito).
     -- O jarvis instancia direto no ws via exec_cmd com workspace.
@@ -83,8 +83,8 @@
 
     -- JARVIS: SUPER+J abre o setup direto, SUPER+SHIFT+J é push-to-talk.
     -- Caminho absoluto porque o Hyprland não herda o PATH do fish.
-    hl.bind("SUPER + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis"))
-    hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis-push"))
+    hl.bind("SUPER + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis"), { description = "Apps: Jarvis" })
+    hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis-push"), { description = "Apps: Jarvis, aperte e fale" })
     -- Tecla Copilot do ThinkPad (wev: SUPER+SHIFT+key201 XF86Assistant).
     -- Sozinha = setup direto; com ALT segurado = push-to-talk.
     hl.bind("SUPER + SHIFT + XF86Assistant", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis"))
@@ -93,7 +93,7 @@
     -- SUPER+Return abre o kitty limpo (kbTerminal); SUPER+ALT+Return
     -- pergunta o nome antes (kitty-title). Dentro do kitty, o rename
     -- continua no Ctrl+Shift+Alt+T nativo.
-    hl.bind("SUPER + ALT + Return", hl.dsp.exec_cmd("kitty-title"))
+    hl.bind("SUPER + ALT + Return", hl.dsp.exec_cmd("kitty-title"), { description = "Apps: terminal com nome" })
 
     -- SUPER+SHIFT+F: "preenche a tela mantendo a barra". Se a janela estiver flutuante,
     -- deixa de flutuar e maximiza; se não, alterna maximizado (SUPER+F segue sendo fullscreen).
@@ -105,13 +105,13 @@
       else
         hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized" }))
       end
-    end)
+    end, { description = "Janelas: preenche a tela mantendo a barra" })
 
     -- SUPER+ALT+setas troca de workspace (-1/+1, resgatado do dotfile antigo).
     -- (wsstep parte do monitor principal, então funciona mesmo com o foco no auxiliar.)
     local fn = require("utils.functions")
-    hl.bind("SUPER + ALT + left", fn.wsstep("focus", -1))
-    hl.bind("SUPER + ALT + right", fn.wsstep("focus", 1))
+    hl.bind("SUPER + ALT + left", fn.wsstep("focus", -1), { description = "Workspaces: workspace ao lado" })
+    hl.bind("SUPER + ALT + right", fn.wsstep("focus", 1), { description = "Workspaces: workspace ao lado" })
 
     -- Tampa do notebook: switch:on = tampa fechada, switch:off = aberta (testado em runtime com log).
     -- Fechar: eDP-1 sai do ar e o Hyprland re-aloca os workspaces dele pro monitor externo.
@@ -126,10 +126,10 @@
 
     -- SUPER+SHIFT+I: liga/desliga o "manter acordado" (caffeine): tela sem bloquear/apagar
     -- (o ícone de café na barra mostra o estado). Caminho absoluto: o Hyprland não herda o PATH do fish.
-    hl.bind("SUPER + SHIFT + I", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/keep-awake toggle"))
+    hl.bind("SUPER + SHIFT + I", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/keep-awake toggle"), { description = "Sistema: manter acordado (caffeine)" })
 
     -- SUPER+U: alterna o monitor principal (o outro vira auxiliar, só com apps).
-    hl.bind("SUPER + U", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/ui-primary toggle"))
+    hl.bind("SUPER + U", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/ui-primary toggle"), { description = "Sistema: troca o monitor principal" })
 
     -- Foco/workspace em outro monitor não pode teleportar o mouse (os atalhos de workspace
     -- agem no monitor principal mesmo com o mouse no auxiliar).
