@@ -156,7 +156,7 @@ local function default_config()
         -- Terminal rápido (#13): um kitty só, que fica vivo no special workspace. Esconder o
         -- workspace não fecha o terminal, então a sessão continua. Posição e tamanho em rules.lua.
         dropterm = {
-            kitty = { enable = true, match = { { class = "dropterm" } }, command = { "kitty", "--class", "dropterm" }, move = true },
+            kitty = { enable = true, match = { { class = "dropterm" } }, command = { "kitty", "--class", "dropterm", "-o", "remember_window_size=no" }, move = true },
         },
     }
 end

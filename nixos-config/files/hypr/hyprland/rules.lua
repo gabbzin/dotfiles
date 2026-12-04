@@ -176,6 +176,8 @@ hl.window_rule({
     size      = "(monitor_w*0.7) (monitor_h*0.5)",
     move      = "(monitor_w*0.15) (monitor_h*0.04)",
     workspace = "special:dropterm",
+    -- O kitty lembra se a última janela estava maximizada e pede para abrir assim.
+    suppress_event = "maximize fullscreen",
 })
 
 -- Minecraft launcher consoles
