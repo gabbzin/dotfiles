@@ -74,6 +74,47 @@ in
   # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
   boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
 
+  # A tela de login (SDDM) não tem idle: o hypridle só roda dentro do Hyprland.
+  # Sem isto a máquina fica ligada para sempre no greeter (foi o que esvaziou a
+  # bateria em 04/12). Sem nenhuma sessão de usuário por 15 min, suspende.
+  systemd.services.greeter-idle-suspend = {
+    description = "Suspende a máquina ociosa na tela de login";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "greeter-idle-suspend" ''
+        # Sessão de usuário (Hyprland, TTY, SSH...) existe? Então o idle é com o hypridle.
+        for id in $(${pkgs.systemd}/bin/loginctl list-sessions --no-legend | ${pkgs.gawk}/bin/awk '{print $1}'); do
+          class=$(${pkgs.systemd}/bin/loginctl show-session "$id" -p Class --value 2>/dev/null)
+          if [ "$class" = "user" ]; then
+            ${pkgs.coreutils}/bin/rm -f /run/greeter-idle.stamp
+            exit 0
+          fi
+        done
+
+        # Só no greeter: começa a contar agora e suspende 15 min depois.
+        if [ ! -e /run/greeter-idle.stamp ]; then
+          ${pkgs.coreutils}/bin/touch /run/greeter-idle.stamp
+          exit 0
+        fi
+        age=$(( $(${pkgs.coreutils}/bin/date +%s) - $(${pkgs.coreutils}/bin/stat -c %Y /run/greeter-idle.stamp) ))
+        if [ "$age" -ge 900 ]; then
+          ${pkgs.coreutils}/bin/rm -f /run/greeter-idle.stamp
+          exec ${pkgs.systemd}/bin/systemctl suspend-then-hibernate
+        fi
+      '';
+    };
+  };
+
+  systemd.timers.greeter-idle-suspend = {
+    description = "Confere a cada minuto se o greeter está ocioso";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "1min";
+      AccuracySec = "30s";
+    };
+  };
+
   # Digital (ELAN 04f3:0c8c): login por senha (SDDM) + sudo com digital.
   # Se fprintd-enroll disser "no devices", ligar tod: services.fprintd.tod.enable = true.
   services.fprintd.enable = true;
