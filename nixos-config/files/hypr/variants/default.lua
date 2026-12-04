@@ -50,6 +50,8 @@ return {
         hl.layer_rule({ match = { namespace = "caelestia-idepicker" }, blur = true, ignore_alpha = 0.3, no_anim = true })
         -- Command Bar (Super + Space): vidro, e a animação fica com o QML
         hl.layer_rule({ match = { namespace = "caelestia-commandbar" }, blur = true, ignore_alpha = 0.3, no_anim = true })
+        -- Helper de atalhos (Super + H, #53): vidro, e a animação fica com o QML
+        hl.layer_rule({ match = { namespace = "caelestia-keybindhelper" }, blur = true, ignore_alpha = 0.3, no_anim = true })
 
         -- Animações mais fluidas, com leve overshoot
         hl.curve("baseSpring", { type = "bezier", points = { { 0.34, 1.25 }, { 0.64, 1 } } })

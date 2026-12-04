@@ -89,6 +89,16 @@ function parseBinds(text) {
     });
 }
 
+// O texto é uma lista do `hyprctl binds -j`? Separa "não deu para ler" (mensagem de erro no
+// painel) de "leu, mas nenhum atalho tem descrição".
+function isBindList(text) {
+    try {
+        return Array.isArray(JSON.parse(text));
+    } catch (e) {
+        return false;
+    }
+}
+
 function normalize(s) {
     return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }

@@ -58,3 +58,10 @@ test("filterRows ignores case and accents, and matches category and keys", () =>
   assert.equal(L.filterRows(rows, "super").length, 2);
   assert.equal(L.filterRows(rows, "").length, 2);
 });
+
+test("isBindList tells a read failure from a list without descriptions", () => {
+  assert.equal(L.isBindList("not json"), false);
+  assert.equal(L.isBindList(""), false);
+  assert.equal(L.isBindList("{}"), false);
+  assert.equal(L.isBindList(JSON.stringify([B(64, "q", "")])), true);
+});
