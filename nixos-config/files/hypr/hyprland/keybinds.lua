@@ -113,8 +113,17 @@ create_bind(vars.kbGroupLockActive, hl.dsp.group.lock())
 --   SUPER+SHIFT+Left/Right      move a janela para o monitor da esquerda/direita
 --   SUPER+SHIFT+ALT+Left/Right  move a janela para o workspace anterior/próximo (e vai junto)
 -- Up/Down mantêm o comportamento original do upstream.
+-- Foco: no layout scrolling (#15) o foco por direção genérico não alcança a coluna vizinha fora
+-- da tela, então tiled usa a mensagem do layout (que também rola a fita). Flutuante segue igual.
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
-    create_bind("SUPER + " .. dir, hl.dsp.focus({ direction = dir }))
+    create_bind("SUPER + " .. dir, function()
+        local a = hl.get_active_window()
+        if a and not a.floating then
+            hl.dispatch(hl.dsp.layout("focus " .. dir:sub(1, 1)))
+        else
+            hl.dispatch(hl.dsp.focus({ direction = dir }))
+        end
+    end)
 end
 for _, dir in ipairs({ "up", "down" }) do
     create_bind("SUPER + SHIFT + " .. dir, hl.dsp.window.move({ direction = dir }))
