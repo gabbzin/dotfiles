@@ -45,3 +45,27 @@ end
 
 hl.on("window.title", apply_resizer_rules)
 hl.on("window.open", apply_resizer_rules)
+
+-- Popup de login do Google no Brave (#13). O Chromium abre o popup como "Sem título - Brave" e
+-- só depois troca para "Sign In - Google Accounts - Brave", então uma window_rule (decidida na
+-- abertura) não pega: vai no evento de título. O título inicial "Sem título"/"Untitled" separa o
+-- popup de uma janela normal do Brave com uma aba de login do Google, que não deve flutuar.
+local function google_login_popup(win)
+    if not win or win.floating or win.class ~= "brave-browser" then return end
+
+    local initial = win.initial_title or ""
+    if not (initial:find("^Sem título") or initial:find("^Untitled")) then return end
+
+    local title = win.title or ""
+    if not (title:find("Google Accounts", 1, true) or title:find("Contas do Google", 1, true)) then return end
+
+    hl.dispatch(hl.dsp.window.float({ action = "on", window = win }))
+    local sz = fn.resize_by_screen(28, 60)
+    if sz then
+        sz.window = win
+        hl.dispatch(hl.dsp.window.resize(sz))
+    end
+    hl.dispatch(hl.dsp.window.center({ window = win }))
+end
+
+hl.on("window.title", google_login_popup)

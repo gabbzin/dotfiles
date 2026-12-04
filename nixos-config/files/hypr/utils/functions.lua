@@ -153,6 +153,11 @@ local function default_config()
         todo = {
             todoist = { enable = true, match = { { class = "todoist" } }, command = { "todoist" }, move = true },
         },
+        -- Terminal rápido (#13): um kitty só, que fica vivo no special workspace. Esconder o
+        -- workspace não fecha o terminal, então a sessão continua. Posição e tamanho em rules.lua.
+        dropterm = {
+            kitty = { enable = true, match = { { class = "dropterm" } }, command = { "kitty", "--class", "dropterm" }, move = true },
+        },
     }
 end
 
@@ -240,7 +245,13 @@ local mode_notifs = {
     todo          = { icon = "✅", label = "Modo todo" },
 }
 
+-- Workspaces que abrem e fecham toda hora, sem notificação.
+local silent_modes = { dropterm = true }
+
 local function notify_mode(special_workspace, entering)
+    if silent_modes[special_workspace] then
+        return
+    end
     local mode = mode_notifs[special_workspace] or
         { icon = "⭐", label = "Modo " .. tostring(special_workspace) }
     hl.exec_cmd("notify-send -t 2000 " ..
