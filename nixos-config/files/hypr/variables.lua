@@ -72,8 +72,8 @@ return {
     kbMoveWinFromWsSpecial     = "CTRL + SUPER + SHIFT + Down",
     kbMoveWinToWsNext          = { "SUPER + ALT + mouse_down", "SUPER + ALT + Page_Down", "CTRL + SUPER + SHIFT + Right" },
     kbMoveWinToWsPrev          = { "SUPER + ALT + mouse_up", "SUPER + ALT + Page_Up", "CTRL + SUPER + SHIFT + Left" },
-    kbNextWs                   = { "SUPER + mouse_down", "CTRL + SUPER + Right", "SUPER + Page_Down" },
-    kbPrevWs                   = { "SUPER + mouse_up", "CTRL + SUPER + Left", "SUPER + Page_Up" },
+    kbNextWs                   = { "SUPER + mouse_down", "CTRL + SUPER + Right", "SUPER + Page_Down", "SUPER + ALT + Down" }, -- #55: ↓ = próximo (animação vertical)
+    kbPrevWs                   = { "SUPER + mouse_up", "CTRL + SUPER + Left", "SUPER + Page_Up", "SUPER + ALT + Up" }, -- #55: ↑ = anterior
     kbNextWsGroup              = "CTRL + SUPER + mouse_down",
     kbPrevWsGroup              = "CTRL + SUPER + mouse_up",
 
@@ -87,10 +87,10 @@ return {
     kbGroupLockActive          = "SUPER + SHIFT + Comma",
 
     -- Window Actions
-    kbWindowDecreaseWidth      = { "SUPER + Minus", "SUPER + ALT + Left" },
-    kbWindowIncreaseWidth      = { "SUPER + Equal", "SUPER + ALT + Right" },
-    kbWindowDecreaseHeight     = { "SUPER + SHIFT + Minus", "SUPER + ALT + Up" },
-    kbWindowIncreaseHeight     = { "SUPER + SHIFT + Equal", "SUPER + ALT + Down" },
+    kbWindowDecreaseWidth      = "SUPER + Minus", -- #55: Super + Alt + ←/→ agora é foco
+    kbWindowIncreaseWidth      = "SUPER + Equal",
+    kbWindowDecreaseHeight     = "SUPER + SHIFT + Minus", -- #55: Super + Alt + ↑/↓ agora é workspace
+    kbWindowIncreaseHeight     = "SUPER + SHIFT + Equal",
 
     -- Layout scrolling (#15)
     kbColumnMoveLeft           = "SUPER + bracketleft",

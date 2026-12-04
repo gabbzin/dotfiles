@@ -98,12 +98,12 @@ for i = 1, 10 do
 end
 
 -- Go to workspace -1/+1
-create_bind(vars.kbPrevWs, fn.wsstep("focus", -1), repeating_unless_mouse, "Workspaces: workspace ao lado")
-create_bind(vars.kbNextWs, fn.wsstep("focus", 1), repeating_unless_mouse, "Workspaces: workspace ao lado")
+create_bind(vars.kbPrevWs, fn.wsstep("focus", -1), repeating_unless_mouse, "Workspaces: workspace anterior ou próximo")
+create_bind(vars.kbNextWs, fn.wsstep("focus", 1), repeating_unless_mouse, "Workspaces: workspace anterior ou próximo")
 
 -- Move window to workspace -1/+1
-create_bind(vars.kbMoveWinToWsNext, fn.wsstep("move", 1), repeating_unless_mouse, "Workspaces: move a janela para o workspace ao lado")
-create_bind(vars.kbMoveWinToWsPrev, fn.wsstep("move", -1), repeating_unless_mouse, "Workspaces: move a janela para o workspace ao lado")
+create_bind(vars.kbMoveWinToWsNext, fn.wsstep("move", 1), repeating_unless_mouse, "Workspaces: move a janela para o workspace anterior ou próximo")
+create_bind(vars.kbMoveWinToWsPrev, fn.wsstep("move", -1), repeating_unless_mouse, "Workspaces: move a janela para o workspace anterior ou próximo")
 
 -- Move window to/from special workspace
 create_bind(vars.kbMoveWinToWsSpecial, hl.dsp.window.move({ workspace = "special:special" }), nil, "Workspaces: manda a janela para o special")
@@ -132,22 +132,25 @@ end
 
 -- Foco: no scrolling o foco por direção genérico não alcança a coluna vizinha fora da tela,
 -- então usa a mensagem do layout (que também rola a fita). Flutuante e dwindle seguem iguais.
+-- #55: Super + Alt + ←/→ faz o mesmo que Super + ←/→ (nos dois layouts); o Super + Alt + ↑/↓
+-- troca de workspace (kbPrevWs/kbNextWs).
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
-    create_bind("SUPER + " .. dir, function()
+    local horizontal = dir == "left" or dir == "right"
+    create_bind({ "SUPER + " .. dir, horizontal and "SUPER + ALT + " .. dir or nil }, function()
         if tiled_scrolling() then
             hl.dispatch(hl.dsp.layout("focus " .. dir:sub(1, 1)))
         else
             hl.dispatch(hl.dsp.focus({ direction = dir }))
         end
-    end, nil, (dir == "left" or dir == "right") and "Colunas: foco na coluna ao lado" or "Janelas: foco acima ou abaixo")
+    end, nil, horizontal and "Colunas: foco na coluna ao lado" or "Janelas: foco acima ou abaixo")
 end
 for _, dir in ipairs({ "up", "down" }) do
     create_bind("SUPER + SHIFT + " .. dir, hl.dsp.window.move({ direction = dir }), nil, "Janelas: move a janela para cima ou para baixo")
 end
 create_bind("SUPER + SHIFT + left", hl.dsp.window.move({ monitor = "l" }), nil, "Janelas: move a janela para o outro monitor")
 create_bind("SUPER + SHIFT + right", hl.dsp.window.move({ monitor = "r" }), nil, "Janelas: move a janela para o outro monitor")
-create_bind("SUPER + SHIFT + ALT + left", fn.wsstep("move", -1), nil, "Workspaces: move a janela para o workspace ao lado")
-create_bind("SUPER + SHIFT + ALT + right", fn.wsstep("move", 1), nil, "Workspaces: move a janela para o workspace ao lado")
+create_bind("SUPER + SHIFT + ALT + left", fn.wsstep("move", -1), nil, "Workspaces: move a janela para o workspace anterior ou próximo")
+create_bind("SUPER + SHIFT + ALT + right", fn.wsstep("move", 1), nil, "Workspaces: move a janela para o workspace anterior ou próximo")
 
 -- Largura: no scrolling, tiled alterna entre as larguras prontas da coluna
 -- (scrolling.explicit_column_widths); flutuante e dwindle continuam mudando 10% por vez.
