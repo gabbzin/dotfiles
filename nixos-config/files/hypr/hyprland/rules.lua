@@ -169,6 +169,27 @@ hl.window_rule({ match = { class = "ueberzugpp_.*" }, float = true, no_initial_f
 -- Autodesk Fusion 360
 hl.window_rule({ match = { class = "fusion360.exe", title = "Fusion360|(Marking Menu)" }, no_blur = true })
 
+-- Popups do Brave (#13), como o login do Google: flutuam centralizados, 28% x 60%. Todo popup
+-- aberto por um site nasce como "Sem título - Brave" e só depois ganha o título da página; uma
+-- janela normal nasce com o título da aba ("Nova guia - Brave"), então ela não é afetada.
+hl.window_rule({
+    match  = { class = "brave-browser", initial_title = "(Sem título|Untitled) - Brave" },
+    float  = true,
+    size   = "(monitor_w*0.28) (monitor_h*0.6)",
+    center = true,
+})
+
+-- Terminal rápido (#13, Super + '): flutua no alto da tela, 70% x 50%, centralizado na horizontal.
+hl.window_rule({
+    match     = { class = "dropterm" },
+    float     = true,
+    size      = "(monitor_w*0.7) (monitor_h*0.5)",
+    move      = "(monitor_w*0.15) (monitor_h*0.04)",
+    workspace = "special:dropterm",
+    -- O kitty lembra se a última janela estava maximizada e pede para abrir assim.
+    suppress_event = "maximize fullscreen",
+})
+
 -- Minecraft launcher consoles
 tagged_rule(float_tag, {
     { class = "com-atlauncher-App", title = "ATLauncher Console" },
