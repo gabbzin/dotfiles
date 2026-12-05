@@ -74,14 +74,13 @@ in
   # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
   boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
 
-  # Digital (ELAN 04f3:0c8c): login (SDDM), sudo e tela de bloqueio com digital.
+  # Digital (ELAN 04f3:0c8c): sudo e tela de bloqueio (o bloqueio do Caelestia usa o próprio
+  # PAM, assets/pam.d/fprint).
   # Se fprintd-enroll disser "no devices", ligar tod: services.fprintd.tod.enable = true.
   services.fprintd.enable = true;
-  # Tela de login com digital. O PAM do SDDM é só `substack login`, então quem liga é o `login`
-  # (vale também no TTY). Tinha saído em 13/10 porque o leitor errava muito; com os dedos
-  # recadastrados voltou. Uso: Enter com a senha vazia e encostar o dedo (com a senha digitada,
-  # o PAM ainda espera o dedo antes de aceitar a senha).
-  security.pam.services.login.fprintAuth = true;
+  # Login (SDDM, que é só `substack login`) fica com senha de propósito: entrando pela digital o
+  # PAM não recebe a senha, o gnome-keyring não destrava e pede a senha de novo na sessão.
+  security.pam.services.login.fprintAuth = false;
   security.pam.services.greetd.fprintAuth = true;
   security.pam.services.sudo.fprintAuth = true;
 
