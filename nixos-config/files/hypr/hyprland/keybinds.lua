@@ -215,6 +215,7 @@ create_bind(vars.kbSystemMonitorWs, fn.toggle("sysmon"), nil, "Workspaces: monit
 create_bind(vars.kbMusicWs, fn.toggle("music"), nil, "Workspaces: modo música")
 create_bind(vars.kbCommunicationWs, fn.toggle("communication"), nil, "Workspaces: modo mensagens")
 create_bind(vars.kbTodoWs, fn.toggle("todo"), nil, "Workspaces: modo todo")
+create_bind(vars.kbDropTermWs, fn.toggle("dropterm"), nil, "Apps: terminal rápido (dropdown)")
 
 -- Apps
 create_bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal), nil, "Apps: terminal")

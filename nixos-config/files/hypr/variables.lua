@@ -115,6 +115,7 @@ return {
     kbMusicWs                  = "SUPER + M",
     kbCommunicationWs          = "SUPER + D",
     kbTodoWs                   = "SUPER + R",
+    kbDropTermWs               = "SUPER + apostrophe", -- terminal rápido (#13); no ABNT2, a tecla à esquerda do 1
 
     -- Apps
     kbTerminal                 = "SUPER + T",
