@@ -1,8 +1,9 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/controlcenter/ no build).
-// Control Center do Nava (#10): painel de vidro que desce da barra, no canto direito.
+// Control Center (#10): painel de vidro que desce da barra, no canto direito. Nasceu no Nava e
+// vale nas duas variantes (o movimento usa a curva do Nava nas duas).
 //
-// Abre e fecha com o atalho global `caelestia:controlCenter` (Super + C no Nava, ver
-// variants/nava.lua) ou com `caelestia shell controlCenter toggle`. Fecha com Esc e com
+// Abre e fecha com o atalho global `caelestia:controlCenter` (Super + C, kbControlCenter
+// no variables.lua) ou com `caelestia shell controlCenter toggle`. Fecha com Esc e com
 // clique fora. As listas de Wi-Fi e Bluetooth são os próprios popouts da barra
 // (BarPopouts.Network/Bluetooth), com um PopoutState só deste painel.
 pragma ComponentBehavior: Bound

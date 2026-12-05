@@ -15,9 +15,6 @@ end
 vars.blurSize            = 14
 vars.windowOpacity       = 0.80
 
--- Control Center (#10): só existe no Nava
-vars.kbControlCenter     = "SUPER + C"
-
 -- Cantos discretos: os valores originais do Caelestia (a base em vidro usa 22/3)
 vars.windowRounding      = 15
 vars.windowRoundingPower = 2
