@@ -107,11 +107,7 @@
       end
     end, { description = "Janelas: preenche a tela mantendo a barra" })
 
-    -- SUPER+ALT+setas troca de workspace (-1/+1, resgatado do dotfile antigo).
-    -- (wsstep parte do monitor principal, então funciona mesmo com o foco no auxiliar.)
-    local fn = require("utils.functions")
-    hl.bind("SUPER + ALT + left", fn.wsstep("focus", -1), { description = "Workspaces: workspace ao lado" })
-    hl.bind("SUPER + ALT + right", fn.wsstep("focus", 1), { description = "Workspaces: workspace ao lado" })
+    -- SUPER+ALT+setas (#55) agora vive no keybinds.lua: ←/→ foco na coluna, ↑/↓ workspace.
 
     -- Tampa do notebook: switch:on = tampa fechada, switch:off = aberta (testado em runtime com log).
     -- Fechar: eDP-1 sai do ar e o Hyprland re-aloca os workspaces dele pro monitor externo.
