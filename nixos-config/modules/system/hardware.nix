@@ -74,12 +74,22 @@ in
   # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
   boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
 
-  # Digital (ELAN 04f3:0c8c): login por senha (SDDM) + sudo com digital.
+  # Digital (ELAN 04f3:0c8c): login (SDDM), sudo e tela de bloqueio com digital.
   # Se fprintd-enroll disser "no devices", ligar tod: services.fprintd.tod.enable = true.
   services.fprintd.enable = true;
-  security.pam.services.login.fprintAuth = false;
+  # Tela de login com digital. O PAM do SDDM é só `substack login`, então quem liga é o `login`
+  # (vale também no TTY). Tinha saído em 13/10 porque o leitor errava muito; com os dedos
+  # recadastrados voltou. Uso: Enter com a senha vazia e encostar o dedo (com a senha digitada,
+  # o PAM ainda espera o dedo antes de aceitar a senha).
+  security.pam.services.login.fprintAuth = true;
   security.pam.services.greetd.fprintAuth = true;
   security.pam.services.sudo.fprintAuth = true;
+
+  # Se a tela bloqueia na hora de suspender (tampa fechada), o fprintd fica preso no "identify"
+  # que o suspend interrompeu ("Cannot run while suspended") e, ao acordar, toda tentativa de
+  # digital falha (PAM código 9) até reiniciar o serviço. Ele é ativado sob demanda: parando ao
+  # acordar, a próxima tentativa do bloqueio sobe um fprintd limpo.
+  powerManagement.resumeCommands = "${pkgs.systemd}/bin/systemctl stop fprintd.service || true";
 
   # Ferramentas CLI usadas pelos atalhos QML/keybinds — antes ausentes no PATH:
   # brightnessctl (XF86MonBrightness*), playerctl (mídia), upower (debug),
