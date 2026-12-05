@@ -9,6 +9,14 @@ let
   # Começa a recarregar 5 pontos abaixo do limite (evita micro-ciclos no topo).
   chargeLimit = 80;
   chargeStart = chargeLimit - 5;
+
+  # Zera ac_status/dc_status do acpi-tad (o driver só aceita 0). Ver limpa-alarme-acpi abaixo.
+  limpaAlarmeAcpi = pkgs.writeShellScript "limpa-alarme-acpi" ''
+    for f in /sys/bus/platform/devices/ACPI000E:*/ac_status /sys/bus/platform/devices/ACPI000E:*/dc_status; do
+      [ -w "$f" ] && echo 0 > "$f"
+    done
+    exit 0
+  '';
 in
 {
   # Bateria: UPower + power-profiles-daemon + powerManagement
@@ -73,6 +81,24 @@ in
   # Hibernação grava a RAM na partição de swap (~8,8 GiB; o kernel comprime e
   # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
   boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
+
+  # O alarme do suspend-then-hibernate cai no relógio do ACPI (acpi-tad, ACPI000E, que é o
+  # rtc0 e o "ACDC" do /proc/acpi/wakeup). Quando o timer acorda o note, o firmware marca
+  # "expirou e acordou" (ac_status/dc_status = 0x03) e ninguém limpa. Com a marca de pé, todo
+  # poweroff ou hibernação religa sozinho uns 20 s depois, e o timer não dispara de novo.
+  # Limpa a marca no boot, no desligamento e antes e depois de cada sono (inclusive entre o
+  # suspend e o hibernate do suspend-then-hibernate).
+  systemd.services.limpa-alarme-acpi = {
+    description = "Limpa a marca de despertar do relógio de alarme do ACPI";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = limpaAlarmeAcpi;
+      ExecStop = limpaAlarmeAcpi;
+    };
+  };
+  environment.etc."systemd/system-sleep/limpa-alarme-acpi".source = limpaAlarmeAcpi;
 
   # Digital (ELAN 04f3:0c8c): login por senha (SDDM) + sudo com digital.
   # Se fprintd-enroll disser "no devices", ligar tod: services.fprintd.tod.enable = true.
