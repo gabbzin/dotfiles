@@ -9,6 +9,14 @@ let
   # Começa a recarregar 5 pontos abaixo do limite (evita micro-ciclos no topo).
   chargeLimit = 80;
   chargeStart = chargeLimit - 5;
+
+  # Zera ac_status/dc_status do acpi-tad (o driver só aceita 0). Ver limpa-alarme-acpi abaixo.
+  limpaAlarmeAcpi = pkgs.writeShellScript "limpa-alarme-acpi" ''
+    for f in /sys/bus/platform/devices/ACPI000E:*/ac_status /sys/bus/platform/devices/ACPI000E:*/dc_status; do
+      [ -w "$f" ] && echo 0 > "$f"
+    done
+    exit 0
+  '';
 in
 {
   # Bateria: UPower + power-profiles-daemon + powerManagement
@@ -74,12 +82,80 @@ in
   # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
   boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
 
-  # Digital (ELAN 04f3:0c8c): login por senha (SDDM) + sudo com digital.
+  # A tela de login (SDDM) não tem idle: o hypridle só roda dentro do Hyprland.
+  # Sem isto a máquina fica ligada para sempre no greeter (foi o que esvaziou a
+  # bateria em 04/12). Sem nenhuma sessão de usuário por 15 min, suspende.
+  systemd.services.greeter-idle-suspend = {
+    description = "Suspende a máquina ociosa na tela de login";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "greeter-idle-suspend" ''
+        # Sessão de usuário (Hyprland, TTY, SSH...) existe? Então o idle é com o hypridle.
+        for id in $(${pkgs.systemd}/bin/loginctl list-sessions --no-legend | ${pkgs.gawk}/bin/awk '{print $1}'); do
+          class=$(${pkgs.systemd}/bin/loginctl show-session "$id" -p Class --value 2>/dev/null)
+          if [ "$class" = "user" ]; then
+            ${pkgs.coreutils}/bin/rm -f /run/greeter-idle.stamp
+            exit 0
+          fi
+        done
+
+        # Só no greeter: começa a contar agora e suspende 15 min depois.
+        if [ ! -e /run/greeter-idle.stamp ]; then
+          ${pkgs.coreutils}/bin/touch /run/greeter-idle.stamp
+          exit 0
+        fi
+        age=$(( $(${pkgs.coreutils}/bin/date +%s) - $(${pkgs.coreutils}/bin/stat -c %Y /run/greeter-idle.stamp) ))
+        if [ "$age" -ge 900 ]; then
+          ${pkgs.coreutils}/bin/rm -f /run/greeter-idle.stamp
+          exec ${pkgs.systemd}/bin/systemctl suspend-then-hibernate
+        fi
+      '';
+    };
+  };
+
+  systemd.timers.greeter-idle-suspend = {
+    description = "Confere a cada minuto se o greeter está ocioso";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "1min";
+      AccuracySec = "30s";
+    };
+  };
+
+  # O alarme do suspend-then-hibernate cai no relógio do ACPI (acpi-tad, ACPI000E, que é o
+  # rtc0 e o "ACDC" do /proc/acpi/wakeup). Quando o timer acorda o note, o firmware marca
+  # "expirou e acordou" (ac_status/dc_status = 0x03) e ninguém limpa. Com a marca de pé, todo
+  # poweroff ou hibernação religa sozinho uns 20 s depois, e o timer não dispara de novo.
+  # Limpa a marca no boot, no desligamento e antes e depois de cada sono (inclusive entre o
+  # suspend e o hibernate do suspend-then-hibernate).
+  systemd.services.limpa-alarme-acpi = {
+    description = "Limpa a marca de despertar do relógio de alarme do ACPI";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = limpaAlarmeAcpi;
+      ExecStop = limpaAlarmeAcpi;
+    };
+  };
+  environment.etc."systemd/system-sleep/limpa-alarme-acpi".source = limpaAlarmeAcpi;
+
+  # Digital (ELAN 04f3:0c8c): sudo e tela de bloqueio (o bloqueio do Caelestia usa o próprio
+  # PAM, assets/pam.d/fprint).
   # Se fprintd-enroll disser "no devices", ligar tod: services.fprintd.tod.enable = true.
   services.fprintd.enable = true;
+  # Login (SDDM, que é só `substack login`) fica com senha de propósito: entrando pela digital o
+  # PAM não recebe a senha, o gnome-keyring não destrava e pede a senha de novo na sessão.
   security.pam.services.login.fprintAuth = false;
   security.pam.services.greetd.fprintAuth = true;
   security.pam.services.sudo.fprintAuth = true;
+
+  # Se a tela bloqueia na hora de suspender (tampa fechada), o fprintd fica preso no "identify"
+  # que o suspend interrompeu ("Cannot run while suspended") e, ao acordar, toda tentativa de
+  # digital falha (PAM código 9) até reiniciar o serviço. Ele é ativado sob demanda: parando ao
+  # acordar, a próxima tentativa do bloqueio sobe um fprintd limpo.
+  powerManagement.resumeCommands = "${pkgs.systemd}/bin/systemctl stop fprintd.service || true";
 
   # Ferramentas CLI usadas pelos atalhos QML/keybinds — antes ausentes no PATH:
   # brightnessctl (XF86MonBrightness*), playerctl (mídia), upower (debug),
