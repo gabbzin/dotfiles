@@ -74,12 +74,21 @@ in
   # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
   boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
 
-  # Digital (ELAN 04f3:0c8c): login por senha (SDDM) + sudo com digital.
+  # Digital (ELAN 04f3:0c8c): sudo e tela de bloqueio (o bloqueio do Caelestia usa o próprio
+  # PAM, assets/pam.d/fprint).
   # Se fprintd-enroll disser "no devices", ligar tod: services.fprintd.tod.enable = true.
   services.fprintd.enable = true;
+  # Login (SDDM, que é só `substack login`) fica com senha de propósito: entrando pela digital o
+  # PAM não recebe a senha, o gnome-keyring não destrava e pede a senha de novo na sessão.
   security.pam.services.login.fprintAuth = false;
   security.pam.services.greetd.fprintAuth = true;
   security.pam.services.sudo.fprintAuth = true;
+
+  # Se a tela bloqueia na hora de suspender (tampa fechada), o fprintd fica preso no "identify"
+  # que o suspend interrompeu ("Cannot run while suspended") e, ao acordar, toda tentativa de
+  # digital falha (PAM código 9) até reiniciar o serviço. Ele é ativado sob demanda: parando ao
+  # acordar, a próxima tentativa do bloqueio sobe um fprintd limpo.
+  powerManagement.resumeCommands = "${pkgs.systemd}/bin/systemctl stop fprintd.service || true";
 
   # Ferramentas CLI usadas pelos atalhos QML/keybinds — antes ausentes no PATH:
   # brightnessctl (XF86MonBrightness*), playerctl (mídia), upower (debug),
