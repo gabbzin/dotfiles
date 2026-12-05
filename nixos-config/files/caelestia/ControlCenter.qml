@@ -47,12 +47,15 @@ Scope {
     // (senão o conteúdo some antes da animação); é limpa quando a janela some.
     property string lastPage: ""
 
-    // Ao fechar, volta sempre para a tela principal do painel. Ao abrir, relê o limite de carga.
+    // Ao fechar, volta sempre para a tela principal do painel. Ao abrir, relê o limite de carga
+    // e a luz noturna (o horário pode ter virado com o painel fechado).
     onOpenChanged: {
-        if (!open)
+        if (!open) {
             pages.currentName = "";
-        else
+        } else {
             refreshCharge();
+            refreshNightLight();
+        }
     }
 
     // Carga completa (#38): o script `battery-full-charge` (modules/system/hardware.nix) grava o
@@ -65,7 +68,10 @@ Scope {
         chargeStatus.running = true;
     }
 
-    Component.onCompleted: refreshCharge()
+    Component.onCompleted: {
+        refreshCharge();
+        refreshNightLight();
+    }
 
     function toggleFullCharge(): void {
         chargeSet.command = ["battery-full-charge", fullCharge === "on" ? "off" : "on"];
@@ -97,6 +103,40 @@ Scope {
 
         interval: 1000
         onTriggered: root.refreshCharge()
+    }
+
+    // Luz noturna (#31): o script `night-light` (home/gab/night-light.nix) fala com o hyprsunset.
+    // "on" = ligada até `nightLightNext`; "off" = liga em `nightLightNext`; "" = sem hyprsunset
+    // (o tile some). O toggle manual vale até o próximo horário do perfil.
+    property string nightLight: ""
+    property string nightLightNext: ""
+
+    function refreshNightLight(): void {
+        nightLightStatus.running = true;
+    }
+
+    function toggleNightLight(): void {
+        nightLightSet.command = ["night-light", nightLight === "on" ? "off" : "on"];
+        nightLightSet.running = true;
+    }
+
+    Process {
+        id: nightLightStatus
+
+        command: ["night-light", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = text.trim().match(/^(on|off) (\d{2}:\d{2})$/);
+                root.nightLight = m ? m[1] : "";
+                root.nightLightNext = m ? m[2] : "";
+            }
+        }
+    }
+
+    Process {
+        id: nightLightSet
+
+        onExited: root.refreshNightLight()
     }
 
     Connections {
@@ -287,6 +327,15 @@ Scope {
                         detail: checked ? "Até 100%" : `Limite em ${root.chargeEnd}%`
                         checked: root.fullCharge === "on"
                         onToggled: root.toggleFullCharge()
+                    }
+
+                    Tile {
+                        visible: root.nightLight !== ""
+                        icon: "nightlight"
+                        label: "Luz noturna"
+                        detail: checked ? `Até ${root.nightLightNext}` : `Liga às ${root.nightLightNext}`
+                        checked: root.nightLight === "on"
+                        onToggled: root.toggleNightLight()
                     }
                 }
 
