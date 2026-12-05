@@ -113,8 +113,23 @@ create_bind(vars.kbGroupLockActive, hl.dsp.group.lock())
 --   SUPER+SHIFT+Left/Right      move a janela para o monitor da esquerda/direita
 --   SUPER+SHIFT+ALT+Left/Right  move a janela para o workspace anterior/próximo (e vai junto)
 -- Up/Down mantêm o comportamento original do upstream.
+-- Layout scrolling (#15): os atalhos de coluna só valem nele; no dwindle (`layout-mode dwindle`)
+-- voltam ao comportamento antigo. `tiled_scrolling()` = janela ativa tiled no layout scrolling.
+local function tiled_scrolling()
+    local a = hl.get_active_window()
+    return a ~= nil and not a.floating and hl.get_config("general.layout") == "scrolling"
+end
+
+-- Foco: no scrolling o foco por direção genérico não alcança a coluna vizinha fora da tela,
+-- então usa a mensagem do layout (que também rola a fita). Flutuante e dwindle seguem iguais.
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
-    create_bind("SUPER + " .. dir, hl.dsp.focus({ direction = dir }))
+    create_bind("SUPER + " .. dir, function()
+        if tiled_scrolling() then
+            hl.dispatch(hl.dsp.layout("focus " .. dir:sub(1, 1)))
+        else
+            hl.dispatch(hl.dsp.focus({ direction = dir }))
+        end
+    end)
 end
 for _, dir in ipairs({ "up", "down" }) do
     create_bind("SUPER + SHIFT + " .. dir, hl.dsp.window.move({ direction = dir }))
@@ -124,14 +139,41 @@ create_bind("SUPER + SHIFT + right", hl.dsp.window.move({ monitor = "r" }))
 create_bind("SUPER + SHIFT + ALT + left", fn.wsstep("move", -1))
 create_bind("SUPER + SHIFT + ALT + right", fn.wsstep("move", 1))
 
-create_bind(vars.kbWindowDecreaseWidth, fn.resize_active_window(-10, 0), repeating)
-create_bind(vars.kbWindowIncreaseWidth, fn.resize_active_window(10, 0), repeating)
+-- Largura: no scrolling, tiled alterna entre as larguras prontas da coluna
+-- (scrolling.explicit_column_widths); flutuante e dwindle continuam mudando 10% por vez.
+local function width_step(dir)
+    local resize = fn.resize_active_window(10 * dir, 0)
+    return function()
+        if tiled_scrolling() then
+            hl.dispatch(hl.dsp.layout(dir > 0 and "colresize +conf" or "colresize -conf"))
+        else
+            resize()
+        end
+    end
+end
+create_bind(vars.kbWindowDecreaseWidth, width_step(-1), repeating)
+create_bind(vars.kbWindowIncreaseWidth, width_step(1), repeating)
 create_bind(vars.kbWindowDecreaseHeight, fn.resize_active_window(0, -10), repeating)
 create_bind(vars.kbWindowIncreaseHeight, fn.resize_active_window(0, 10), repeating)
 
 create_bind({ vars.kbMoveWindow, "SUPER + mouse:272" }, hl.dsp.window.drag(), mouse)
 create_bind({ vars.kbResizeWindow, "SUPER + mouse:273" }, hl.dsp.window.resize(), mouse)
-create_bind(vars.kbCenterWindow, hl.dsp.window.center())
+-- Scrolling: centraliza a coluna na tela; flutuante (e dwindle): centraliza a janela.
+create_bind(vars.kbCenterWindow, function()
+    hl.dispatch(tiled_scrolling() and hl.dsp.layout("center") or hl.dsp.window.center())
+end)
+
+-- Scrolling: mover a coluna na fita e juntar/separar janelas de colunas vizinhas.
+-- No dwindle não fazem nada (as mensagens são do layout scrolling).
+local function column_msg(msg)
+    return function()
+        if tiled_scrolling() then hl.dispatch(hl.dsp.layout(msg)) end
+    end
+end
+create_bind(vars.kbColumnMoveLeft, column_msg("swapcol l"))
+create_bind(vars.kbColumnMoveRight, column_msg("swapcol r"))
+create_bind(vars.kbColumnConsumePrev, column_msg("consume_or_expel prev"))
+create_bind(vars.kbColumnConsumeNext, column_msg("consume_or_expel next"))
 create_bind(vars.kbNormalizeWindow, function()
     hl.dispatch(hl.dsp.window.resize(fn.resize_by_screen(55, 70)))
     hl.dispatch(hl.dsp.window.center())

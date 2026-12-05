@@ -49,12 +49,14 @@ Scope {
     property string lastPage: ""
 
     // Ao fechar, volta sempre para a tela principal do painel. Ao abrir, relê o limite de carga
-    // e a luz noturna (o horário pode ter virado com o painel fechado).
+    // o layout (pode ter mudado pelo `layout-mode` no terminal) e a luz noturna (o horário pode
+    // ter virado com o painel fechado).
     onOpenChanged: {
         if (!open) {
             pages.currentName = "";
         } else {
             refreshCharge();
+            layoutStatus.running = true;
             refreshNightLight();
         }
     }
@@ -71,6 +73,7 @@ Scope {
 
     Component.onCompleted: {
         refreshCharge();
+        layoutStatus.running = true;
         refreshNightLight();
     }
 
@@ -104,6 +107,29 @@ Scope {
 
         interval: 1000
         onTriggered: root.refreshCharge()
+    }
+
+    // Layout das janelas (#15): o script `layout-mode` (home/gab/hyprland.nix) troca entre o
+    // scrolling (colunas) e o dwindle e guarda a escolha. "" = sem o script (o tile some).
+    property string windowLayout: ""
+
+    Process {
+        id: layoutStatus
+
+        command: ["layout-mode", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim();
+                root.windowLayout = (l === "scrolling" || l === "dwindle") ? l : "";
+            }
+        }
+    }
+
+    Process {
+        id: layoutSet
+
+        command: ["layout-mode", "toggle"]
+        onExited: layoutStatus.running = true
     }
 
     // Luz noturna (#31): o script `night-light` (home/gab/night-light.nix) fala com o hyprsunset.
@@ -337,6 +363,15 @@ Scope {
                         detail: checked ? `Até ${root.nightLightNext}` : `Liga às ${root.nightLightNext}`
                         checked: root.nightLight === "on"
                         onToggled: root.toggleNightLight()
+                    }
+
+                    Tile {
+                        visible: root.windowLayout !== ""
+                        icon: "view_column"
+                        label: "Colunas"
+                        detail: checked ? "Scrolling" : "Lado a lado"
+                        checked: root.windowLayout === "scrolling"
+                        onToggled: layoutSet.running = true
                     }
                 }
 
