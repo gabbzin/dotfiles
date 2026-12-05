@@ -132,6 +132,13 @@
   services.gvfs.enable = true;
   services.udisks2.enable = true;
 
+  # A ativação do home-manager roda no boot, antes do login: sem XDG_RUNTIME_DIR e com um D-Bus
+  # temporário (dbus-run-session do dconfSettings). O dconf, carregando o módulo do gvfs, subia o
+  # gvfsd ali; sem XDG_RUNTIME_DIR ele montava o FUSE em ~/.gvfs e morria com o barramento,
+  # deixando uma montagem morta ("Conexão recusada" no Nautilus e o localsearch sem indexar a home).
+  # A ativação não precisa do gvfs: arquivos locais bastam.
+  systemd.services.home-manager-gab.environment.GIO_USE_VFS = "local";
+
   # gpu-screen-recorder exige cap_sys_admin no gsr-kms-server (store é
   # read-only: setcap direto impossível). Wrapper com a capability.
   security.wrappers.gsr-kms-server = {
