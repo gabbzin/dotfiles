@@ -1,8 +1,9 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/controlcenter/ no build).
-// Control Center do Nava (#10): painel de vidro que desce da barra, no canto direito.
+// Control Center (#10): painel de vidro que desce da barra, no canto direito. Nasceu no Nava e
+// vale nas duas variantes (o movimento usa a curva do Nava nas duas).
 //
-// Abre e fecha com o atalho global `caelestia:controlCenter` (Super + C no Nava, ver
-// variants/nava.lua) ou com `caelestia shell controlCenter toggle`. Fecha com Esc e com
+// Abre e fecha com o atalho global `caelestia:controlCenter` (Super + C, kbControlCenter
+// no variables.lua) ou com `caelestia shell controlCenter toggle`. Fecha com Esc e com
 // clique fora. As listas de Wi-Fi e Bluetooth são os próprios popouts da barra
 // (BarPopouts.Network/Bluetooth), com um PopoutState só deste painel.
 pragma ComponentBehavior: Bound
@@ -48,13 +49,15 @@ Scope {
     property string lastPage: ""
 
     // Ao fechar, volta sempre para a tela principal do painel. Ao abrir, relê o limite de carga
-    // e o layout (pode ter mudado pelo `layout-mode` no terminal).
+    // o layout (pode ter mudado pelo `layout-mode` no terminal) e a luz noturna (o horário pode
+    // ter virado com o painel fechado).
     onOpenChanged: {
         if (!open) {
             pages.currentName = "";
         } else {
             refreshCharge();
             layoutStatus.running = true;
+            refreshNightLight();
         }
     }
 
@@ -71,6 +74,7 @@ Scope {
     Component.onCompleted: {
         refreshCharge();
         layoutStatus.running = true;
+        refreshNightLight();
     }
 
     function toggleFullCharge(): void {
@@ -126,6 +130,40 @@ Scope {
 
         command: ["layout-mode", "toggle"]
         onExited: layoutStatus.running = true
+    }
+
+    // Luz noturna (#31): o script `night-light` (home/gab/night-light.nix) fala com o hyprsunset.
+    // "on" = ligada até `nightLightNext`; "off" = liga em `nightLightNext`; "" = sem hyprsunset
+    // (o tile some). O toggle manual vale até o próximo horário do perfil.
+    property string nightLight: ""
+    property string nightLightNext: ""
+
+    function refreshNightLight(): void {
+        nightLightStatus.running = true;
+    }
+
+    function toggleNightLight(): void {
+        nightLightSet.command = ["night-light", nightLight === "on" ? "off" : "on"];
+        nightLightSet.running = true;
+    }
+
+    Process {
+        id: nightLightStatus
+
+        command: ["night-light", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = text.trim().match(/^(on|off) (\d{2}:\d{2})$/);
+                root.nightLight = m ? m[1] : "";
+                root.nightLightNext = m ? m[2] : "";
+            }
+        }
+    }
+
+    Process {
+        id: nightLightSet
+
+        onExited: root.refreshNightLight()
     }
 
     Connections {
@@ -316,6 +354,15 @@ Scope {
                         detail: checked ? "Até 100%" : `Limite em ${root.chargeEnd}%`
                         checked: root.fullCharge === "on"
                         onToggled: root.toggleFullCharge()
+                    }
+
+                    Tile {
+                        visible: root.nightLight !== ""
+                        icon: "nightlight"
+                        label: "Luz noturna"
+                        detail: checked ? `Até ${root.nightLightNext}` : `Liga às ${root.nightLightNext}`
+                        checked: root.nightLight === "on"
+                        onToggled: root.toggleNightLight()
                     }
 
                     Tile {

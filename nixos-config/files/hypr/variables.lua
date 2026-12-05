@@ -119,8 +119,9 @@ return {
     -- Apps
     kbTerminal                 = "SUPER + T",
     kbBrowser                  = "SUPER + W",
-    kbIdePicker                = "SUPER + I", -- seletor de IDE; o Super + C abre o Control Center no Nava
+    kbIdePicker                = "SUPER + I", -- seletor de IDE
     kbCommandBar               = "SUPER + SPACE", -- Command Bar (#11): apps, janelas e arquivos
+    kbControlCenter            = "SUPER + C", -- Control Center (#10), nas duas variantes
     kbFileExplorer             = "SUPER + E",
     kbAudioSettings            = "CTRL + ALT + V",
 
