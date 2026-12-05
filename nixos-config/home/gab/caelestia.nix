@@ -394,6 +394,16 @@ in
         import qs.modules.dock' \
           --replace-fail '    CommandBar {}' '    CommandBar {}
             Dock {}'
+
+        # Helper de atalhos (#53), nas duas variantes: Super + H chama caelestia:keybindHelper.
+        mkdir -p modules/keybindhelper
+        cp ${../../files/caelestia/keybindhelper/KeybindHelper.qml} modules/keybindhelper/KeybindHelper.qml
+        cp ${../../files/caelestia/keybindhelper/logic.js} modules/keybindhelper/logic.js
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.dock' 'import qs.modules.dock
+        import qs.modules.keybindhelper' \
+          --replace-fail '    Dock {}' '    Dock {}
+            KeybindHelper {}'
       '';
     });
 
