@@ -1,6 +1,6 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
 // Barra horizontal no topo, usada em todas as variantes (ver services/UiVariant.qml).
-// Logo, workspaces, título da janela, bandeja, ícones de status, relógio e power.
+// Logo, workspaces, título da janela, Clawd (Claude Code), bandeja, ícones de status, relógio e power.
 // No Nava (UiVariant.nava): logo e app à esquerda, workspaces no centro da tela e
 // bandeja, status e relógio à direita; sem o power (ele vai para o Control Center).
 // Os popouts (rede, bluetooth, bateria, áudio, bandeja, janela ativa) descem da barra:
@@ -136,6 +136,14 @@ Item {
         Item {
             visible: root.nava
             Layout.fillWidth: true
+        }
+
+        // Claude Code aberto: o Clawd reagindo aos eventos (services/ClaudeState.qml), nas duas variantes.
+        // Altura da barra inteira: os GIFs já trazem folga em cima (balão de "!", chapéu de festa).
+        ClaudePet {
+            Layout.alignment: Qt.AlignVCenter
+            visible: ClaudeState.showInBar
+            size: root.height
         }
 
         // Bandeja do sistema

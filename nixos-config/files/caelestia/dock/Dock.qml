@@ -7,6 +7,7 @@
 //
 // Config em ~/.config/caelestia/dock.json (gerado pelo caelestia.nix), recarregada ao vivo.
 // IPC para teste: `caelestia-shell ipc call dock open|close|isOpen` (tela focada).
+// Com uma sessão do Claude Code aberta, o ClaudePet substitui o gato (ver services/ClaudeState.qml).
 pragma ComponentBehavior: Bound
 
 import "logic.js" as Logic
@@ -372,7 +373,7 @@ Scope {
                         // Separador entre os apps e o canto de métricas/gato.
                         StyledRect {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: root.config.metrics.length > 0 || root.config.cat !== "off"
+                            visible: root.config.metrics.length > 0 || root.config.cat !== "off" || ClaudeState.showInDock
                             implicitWidth: 1
                             implicitHeight: 28
                             color: Qt.alpha(Colours.palette.m3onSurface, 0.15)
@@ -386,10 +387,18 @@ Scope {
                             }
                         }
 
+                        // Claude Code aberto: o Clawd (ClaudeState) toma o lugar do gato enquanto houver sessão.
+                        ClaudePet {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: ClaudeState.showInDock
+                            size: 48
+                            running: win.shown
+                        }
+
                         // Bongocat do dashboard: "music" batuca com música, no ritmo; "always" sempre.
                         AnimatedImage {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: root.config.cat !== "off"
+                            visible: root.config.cat !== "off" && !ClaudeState.showInDock
                             height: 48
                             width: visible ? implicitWidth * height / Math.max(implicitHeight, 1) : 0
                             fillMode: AnimatedImage.PreserveAspectFit
