@@ -56,7 +56,9 @@ arquivo a arquivo. Testar sem rebuild rodando uma cópia do shell com
 
 ## Claude Code no shell (o Clawd)
 O Clawd reage ao Claude Code na dock (no lugar do gato, enquanto houver sessão aberta) e na
-barra do topo, nas duas variantes. Peças em `files/caelestia/claude/`: `ClaudeState.qml`
+barra do topo, nas duas variantes. Na barra é um botão do Control Center ("Clawd na barra"):
+ligado, ele fica sempre lá e dorme sem sessão aberta; desligado, não aparece. A escolha fica em
+`~/.local/state/caelestia/claude-bar`. Peças em `files/caelestia/claude/`: `ClaudeState.qml`
 (serviço com o IPC `claude`), `ClaudePet.qml` (o GIF), `logic.js` (eventos → estado, testada
 com `node --test nixos-config/files/caelestia/claude/tests/*.test.mjs`) e `clawd-gifs.py`.
 

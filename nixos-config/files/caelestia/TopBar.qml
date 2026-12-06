@@ -138,12 +138,14 @@ Item {
             Layout.fillWidth: true
         }
 
-        // Claude Code aberto: o Clawd reagindo aos eventos (services/ClaudeState.qml), nas duas variantes.
+        // Clawd reagindo ao Claude Code (services/ClaudeState.qml), nas duas variantes. Liga e desliga
+        // no Control Center; ligado e sem sessão aberta, ele dorme aqui.
         // Altura da barra inteira: os GIFs já trazem folga em cima (balão de "!", chapéu de festa).
         ClaudePet {
             Layout.alignment: Qt.AlignVCenter
             visible: ClaudeState.showInBar
             size: root.height
+            source: ClaudeState.barGif
         }
 
         // Bandeja do sistema

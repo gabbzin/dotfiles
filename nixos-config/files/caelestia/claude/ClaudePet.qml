@@ -15,6 +15,8 @@ Item {
     property real size: 48
     // Quem usa pausa a animação quando o Clawd não está à vista (ex.: dock escondida).
     property bool running: true
+    // GIF mostrado (caminho com ~). A barra usa ClaudeState.barGif, que dorme sem sessão.
+    property string source: ClaudeState.gif
 
     implicitHeight: size
     implicitWidth: gif.implicitHeight > 0 ? size * gif.implicitWidth / gif.implicitHeight : size
@@ -29,7 +31,7 @@ Item {
         // Reduzir pixel art: mipmap evita o serrilhado do vizinho mais próximo.
         smooth: true
         mipmap: true
-        source: ClaudeState.gif ? Paths.absolutePath(ClaudeState.gif) : ""
+        source: root.source ? Paths.absolutePath(root.source) : ""
         playing: root.running && root.visible && status === AnimatedImage.Ready
     }
 }

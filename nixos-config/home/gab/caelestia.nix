@@ -75,7 +75,8 @@ let
 
   # Claude Code no shell: o Clawd reage aos eventos do Claude Code na dock e na barra do topo,
   # nas duas variantes. ~/.config/caelestia/claude.json, recarregado ao vivo (logic.js do claude/).
-  # dock/bar: onde ele aparece (na dock, no lugar do gato enquanto houver sessão aberta).
+  # dock: na dock, no lugar do gato enquanto houver sessão aberta.
+  # bar: na barra do topo, até a primeira escolha no Control Center ("Clawd na barra"), que vale daí em diante.
   # sleepMinutes: parado por esse tempo, ele dorme.
   # gifs: GIF de cada estado; estado sem GIF usa o do idle. Os do Clawd saem do `clawd-gifs`
   # (uma vez só; baixa do clawd-pet para ~/gifs/clawd, fora do repositório: a arte não é nossa).

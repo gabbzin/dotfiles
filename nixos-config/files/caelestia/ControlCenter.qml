@@ -365,6 +365,15 @@ Scope {
                         onToggled: root.toggleNightLight()
                     }
 
+                    // Clawd na barra do topo (services/ClaudeState.qml): a escolha fica salva.
+                    Tile {
+                        icon: "smart_toy"
+                        label: "Clawd na barra"
+                        detail: !checked ? "Escondido" : ClaudeState.state === "off" ? "Dormindo" : "Com o Claude"
+                        checked: ClaudeState.barEnabled
+                        onToggled: ClaudeState.setBarEnabled(!checked)
+                    }
+
                     Tile {
                         visible: root.windowLayout !== ""
                         icon: "view_column"
