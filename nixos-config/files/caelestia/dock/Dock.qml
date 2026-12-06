@@ -5,6 +5,12 @@
 // A janela de layer fica sempre mapeada com a altura máxima (dock + popup); a máscara de input
 // decide o que recebe o mouse: a faixa de 2 px da borda e, com a dock visível, a área da dock.
 //
+// Camada Overlay, não Top: no monitor principal a janela "drawers" do Caelestia (Top, criada antes)
+// fica por cima e a máscara dela sempre cobre a borda inferior (border.clampedThickness é no mínimo
+// 2 px, mesmo com border.thickness 0), engolindo o hover da faixa. A faixa fica só no centro, na
+// largura da dock: os cantos de baixo continuam do Caelestia (Utilities no hover). Com tela cheia ela
+// sai da máscara, senão o Overlay pegaria a borda de vídeos e jogos.
+//
 // Config em ~/.config/caelestia/dock.json (gerado pelo caelestia.nix), recarregada ao vivo.
 // IPC para teste: `caelestia-shell ipc call dock open|close|isOpen` (tela focada).
 // Com uma sessão do Claude Code aberta, o ClaudePet substitui o gato (ver services/ClaudeState.qml).
@@ -185,7 +191,7 @@ Scope {
             anchors.left: true
             anchors.right: true
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
             // Altura fixa (a superfície não muda de tamanho); quem anima é o painel.
@@ -193,7 +199,10 @@ Scope {
 
             mask: Region {
                 Region {
-                    item: strip
+                    x: strip.x
+                    y: strip.y
+                    width: win.blocked ? 0 : strip.width
+                    height: win.blocked ? 0 : strip.height
                 }
                 Region {
                     x: dockArea.x
@@ -219,13 +228,13 @@ Scope {
                 }
             }
 
-            // Faixa invisível na borda que revela a dock.
+            // Faixa invisível na borda que revela a dock: no centro, na largura dela (ver o topo).
             Item {
                 id: strip
 
-                anchors.left: parent.left
-                anchors.right: parent.right
+                anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
+                width: dockArea.width
                 height: win.edge
 
                 HoverHandler {
