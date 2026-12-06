@@ -1,6 +1,6 @@
 # Caelestia = prioridade para Hyprland (base).
 # Etapa 2 vai adicionar hypr-vars.lua (kitty, SUPER+D) + hypr-user.lua (atalhos resgatados).
-{ caelestia-shell, pkgs, lib, ... }:
+{ caelestia-shell, config, pkgs, lib, ... }:
 
 let
   # Settings base do shell (visual "default"). Cada variante de UI vira um JSON em
@@ -102,16 +102,18 @@ let
   # Hook do Claude Code: repassa cada evento para o IPC "claude" do shell. Só o nome do evento, o id
   # da sessão, o nome da ferramenta e o tipo do aviso (nada de prompt, comando ou arquivo).
   # Sempre sai com 0 e em até 2 s: com o shell fechado, o Claude Code segue normal.
+  # Fala com o shell pelo `caelestia-shell ipc` do próprio pacote (o mesmo -p da instância rodando):
+  # `qs` não está no PATH, e `qs -c caelestia` procuraria uma config com esse nome, que não existe aqui.
   claudeShellHook = pkgs.writeShellApplication {
     name = "claude-shell-hook";
-    runtimeInputs = [ pkgs.coreutils pkgs.jq ];
+    runtimeInputs = [ pkgs.coreutils pkgs.jq config.programs.caelestia.package ];
     text = ''
       # Separador \x1f (não é espaço em branco): com tab, o `read` juntaria campos vazios.
       IFS=$'\x1f' read -r event session tool kind < <(
         jq -r '[.hook_event_name, .session_id, .tool_name, .notification_type] | map(. // "" | tostring) | join("\u001f")' 2>/dev/null
       ) || exit 0
       [ -n "$event" ] || exit 0
-      timeout 2 qs -c caelestia ipc call claude event "$event" "$session" "$tool" "$kind" >/dev/null 2>&1 || true
+      timeout 2 caelestia-shell ipc call claude event "$event" "$session" "$tool" "$kind" >/dev/null 2>&1 || true
     '';
   };
 
