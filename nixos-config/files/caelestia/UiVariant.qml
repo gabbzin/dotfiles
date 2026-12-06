@@ -17,7 +17,7 @@ Singleton {
     // Só vira true depois de ler (ou falhar em ler) o arquivo; evita montar a barra do layout errado no boot.
     property bool ready: false
     readonly property bool topBar: true
-    // Variante Nava: barra mais fina e com layout próprio (TopBar.qml, BarWrapper no patch).
+    // Variante Nava: barra com layout próprio (TopBar.qml); a altura é a mesma da default.
     readonly property bool nava: name === "nava"
 
     FileView {
