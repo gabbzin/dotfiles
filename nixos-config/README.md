@@ -54,6 +54,23 @@ temporária, reaplicar as edições, e `diff -u --label a/<f> --label b/<f> orig
 arquivo a arquivo. Testar sem rebuild rodando uma cópia do shell com
 `quickshell -p <pasta>` (parar o serviço `caelestia` antes e religar depois).
 
+## Claude Code no shell (o Clawd)
+O Clawd reage ao Claude Code na dock (no lugar do gato, enquanto houver sessão aberta) e na
+barra do topo, nas duas variantes. Na barra é um botão do Control Center ("Clawd na barra"):
+ligado, ele fica sempre lá e dorme sem sessão aberta; desligado, não aparece. A escolha fica em
+`~/.local/state/caelestia/claude-bar`. Peças em `files/caelestia/claude/`: `ClaudeState.qml`
+(serviço com o IPC `claude`), `ClaudePet.qml` (o GIF), `logic.js` (eventos → estado, testada
+com `node --test nixos-config/files/caelestia/claude/tests/*.test.mjs`) e `clawd-gifs.py`.
+
+- Uma vez só, depois do `up`: `clawd-gifs` baixa os GIFs do
+  [clawd-pet](https://github.com/ItzSkyeYT/clawd-pet) para `~/gifs/clawd`, com o fundo
+  transparente. A arte não é nossa (all rights reserved): fica fora do repositório.
+- O rebuild põe os hooks do `claude-shell-hook` no `~/.claude/settings.json`, sem mexer no resto do
+  arquivo. Se uma sessão já aberta não reagir, reabra o Claude Code.
+- Estados, GIF de cada um, dock/barra e o tempo até dormir: `claude` no `home/gab/caelestia.nix`.
+- Testar sem o Claude Code: `caelestia-shell ipc call claude event PermissionRequest teste Bash ""`,
+  depois `... event SessionEnd teste "" ""`. Estado atual: `caelestia-shell ipc call claude current`.
+
 ## Limpar gerações antigas (só depois de validar a atual)
 ```bash
 sudo nix-env -p /nix/var/nix/profiles/system --delete-generations old
