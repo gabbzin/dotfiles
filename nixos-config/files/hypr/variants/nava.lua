@@ -51,7 +51,10 @@ return {
         hl.animation({ leaf = "fadeLayers", enabled = true, speed = 5, bezier = "nava" })
         hl.animation({ leaf = "border", enabled = true, speed = 6, bezier = "nava" })
 
-        hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "nava", style = "slidefadevert 15%" }) -- vertical (#15)
+        -- Vertical (#15), só deslizando: com fade os dois workspaces ficam desenhados um sobre o
+        -- outro durante a troca, cada janela com o próprio blur, e a GPU integrada satura (~12% a
+        -- mais de trabalho medido com o amdgpu_top; a troca engasgava).
+        hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "nava", style = "slidevert" })
         hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "nava", style = "slidefadevert 15%" })
 
         hl.animation({ leaf = "layersIn", enabled = true, speed = 4, bezier = "nava", style = "slide" })
