@@ -58,7 +58,7 @@ let
     };
   };
 
-  # Dock do Nava (#12): ~/.config/caelestia/dock.json, recarregado ao vivo.
+  # Dock (#12), nas duas variantes: ~/.config/caelestia/dock.json, recarregado ao vivo.
   # logo: ícone do tema no começo da dock, só decorativo ("" esconde).
   # pinned: ids de .desktop (sem a extensão), na ordem da dock.
   # metrics: cpu, cpuTemp, memory, gpu, gpuTemp, storage (na ordem; [] esconde o canto).
@@ -452,7 +452,7 @@ in
           --replace-fail '    IdePicker {}' '    IdePicker {}
             CommandBar {}'
 
-        # Dock (#12), só no Nava (o próprio Dock.qml confere a variante).
+        # Dock (#12), nas duas variantes.
         mkdir -p modules/dock
         cp ${../../files/caelestia/dock/Dock.qml} modules/dock/Dock.qml
         cp ${../../files/caelestia/dock/logic.js} modules/dock/logic.js

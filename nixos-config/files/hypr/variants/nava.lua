@@ -38,9 +38,6 @@ return {
 
         -- Control Center em vidro; a animação é do próprio QML (curva nava), então sem a do Hyprland.
         hl.layer_rule({ match = { namespace = "caelestia-controlcenter" }, blur = true, ignore_alpha = 0.3, no_anim = true })
-        -- Dock (#12) em vidro; a animação também é do QML. O fundo dela é quase transparente (22%):
-        -- com o ignore_alpha padrão (0.3) o painel não seria desfocado.
-        hl.layer_rule({ match = { namespace = "caelestia-dock" }, blur = true, ignore_alpha = 0.05, no_anim = true })
 
         -- Movimento único: a mesma curva em tudo (janelas, fade, borda, workspaces e layers).
         hl.curve("nava", { type = "bezier", points = { { 0.2, 0.8 }, { 0.2, 1 } } })
