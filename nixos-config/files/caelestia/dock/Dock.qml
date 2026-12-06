@@ -1,7 +1,7 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/dock/ no build).
-// Dock do Nava (#12): vidro embaixo, escondida até o mouse encostar na borda inferior.
+// Dock (#12): vidro embaixo, escondida até o mouse encostar na borda inferior.
 //
-// Só existe na variante Nava (UiVariant.nava); uma por tela. Não reserva espaço nem pega teclado.
+// Nas duas variantes (elas só mudam o layout); uma por tela. Não reserva espaço nem pega teclado.
 // A janela de layer fica sempre mapeada com a altura máxima (dock + popup); a máscara de input
 // decide o que recebe o mouse: a faixa de 2 px da borda e, com a dock visível, a área da dock.
 //
@@ -32,7 +32,7 @@ Scope {
 
     property var config: Logic.DEFAULTS
     // Glassmorphism: fundo quase transparente sobre o blur do Hyprland (regra caelestia-dock no
-    // nava.lua, com ignore_alpha abaixo deste valor para o blur não sumir).
+    // default.lua, que o Nava herda, com ignore_alpha abaixo deste valor para o blur não sumir).
     readonly property real glassAlpha: 0.22
     // Aberta pelo IPC (teste): mostra na tela focada e não esconde sozinha.
     property bool ipcOpen: false
@@ -96,7 +96,7 @@ Scope {
     }
 
     Variants {
-        model: UiVariant.nava ? Quickshell.screens : []
+        model: Quickshell.screens
 
         StyledWindow {
             id: win
