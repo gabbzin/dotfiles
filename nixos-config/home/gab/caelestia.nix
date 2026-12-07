@@ -136,6 +136,78 @@ let
       // lib.optionalAttrs (matcher != null) { inherit matcher; }) ]
   ) claudeHookEvents;
 
+  # clawd-demo: passa o Clawd por todos os estados, na ordem de uma sessão (para mostrar a dock e a
+  # barra sem abrir o Claude Code). Usa uma sessão falsa no IPC "claude" e a encerra no fim (ou no
+  # Ctrl+C). Começa com `reset`: sessões reais mais urgentes esconderiam a demo; elas voltam sozinhas
+  # no próximo evento do Claude Code. Os passageiros (greeting 3 s, celebrating 5 s, error 6 s)
+  # voltam a idle antes se o tempo por estado for maior que o deles.
+  clawdDemo = pkgs.writeShellApplication {
+    name = "clawd-demo";
+    runtimeInputs = [ pkgs.coreutils config.programs.caelestia.package ];
+    text = ''
+      uso="Uso: clawd-demo [segundos por estado, padrão 3] [-l|--loop]"
+      hold=3
+      loop=0
+      for arg in "$@"; do
+        case "$arg" in
+          -l|--loop) loop=1 ;;
+          -h|--help) echo "$uso"; exit 0 ;;
+          *)
+            if [[ "$arg" =~ ^[0-9]+([.][0-9]+)?$ ]]; then hold=$arg
+            else echo "$uso" >&2; exit 2
+            fi ;;
+        esac
+      done
+
+      session=clawd-demo
+      ipc() { timeout 2 caelestia-shell ipc call claude "$@"; }
+      send() { ipc event "$1" "$session" "''${2:-}" "''${3:-}" >/dev/null; }
+
+      if ! ipc current >/dev/null 2>&1; then
+        echo "clawd-demo: o shell não respondeu ao IPC \"claude\" (o caelestia está rodando?)" >&2
+        exit 1
+      fi
+      [ -d "$HOME/gifs/clawd" ] || echo "clawd-demo: ~/gifs/clawd não existe; rode clawd-gifs antes" >&2
+
+      trap 'send SessionEnd 2>/dev/null || true' EXIT
+      trap 'echo; exit 130' INT TERM
+
+      # rótulo, depois evento, ferramenta e tipo do aviso (como o claude-shell-hook manda).
+      step() {
+        local label=$1
+        shift
+        send "$@"
+        printf '  %-12s %s\n' "$(ipc current)" "$label"
+        sleep "$hold"
+      }
+
+      demo() {
+        step "sessão nova" SessionStart
+        # idle não tem evento próprio: sessão recriada por um evento que não muda o estado.
+        send SessionEnd
+        step "parado, esperando o prompt" Demo
+        step "prompt enviado" UserPromptSubmit
+        step "lendo um arquivo" PreToolUse Read
+        step "procurando" PreToolUse Grep
+        step "rodando uma ferramenta" PreToolUse Bash
+        step "pedindo permissão" PermissionRequest Bash
+        step "compactando o contexto" PreCompact
+        step "a resposta falhou" StopFailure
+        step "terminou a resposta" Stop
+        step "esperando há um tempo" Notification "" idle_prompt
+      }
+
+      ipc reset >/dev/null
+      echo "Clawd: todos os estados, $hold s cada (Ctrl+C para parar)"
+      demo
+      while [ "$loop" = 1 ]; do
+        send SessionEnd
+        echo "  ---"
+        demo
+      done
+    '';
+  };
+
   # clawd-gifs: baixa os GIFs do Clawd e deixa o fundo transparente (ver o script).
   clawdGifs = pkgs.writers.writePython3Bin "clawd-gifs" {
     libraries = [ pkgs.python3Packages.pillow ];
@@ -495,7 +567,7 @@ in
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
 
-  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen claudeShellHook clawdGifs ];
+  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen claudeShellHook clawdGifs clawdDemo ];
 
   # O plugin qtengine não chega ao Quickshell, então o Qt cairia no tema hicolor
   # (ícones de notificação quebrados). QS_ICON_THEME força o tema.
