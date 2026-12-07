@@ -70,6 +70,8 @@ com `node --test nixos-config/files/caelestia/claude/tests/*.test.mjs`) e `clawd
 - Estados, GIF de cada um, dock/barra e o tempo até dormir: `claude` no `home/gab/caelestia.nix`.
 - Testar sem o Claude Code: `caelestia-shell ipc call claude event PermissionRequest teste Bash ""`,
   depois `... event SessionEnd teste "" ""`. Estado atual: `caelestia-shell ipc call claude current`.
+- Mostrar todas as animações: `clawd-demo` (3 s por estado), `clawd-demo 5` ou `clawd-demo --loop`
+  (até o Ctrl+C). Começa esquecendo as sessões abertas; as reais voltam no próximo evento.
 
 ## Limpar gerações antigas (só depois de validar a atual)
 ```bash
