@@ -61,7 +61,7 @@ Valem nas duas variantes. Os de tecla estão em `files/hypr/variables.lua` (a `h
 
 | Atalho | O quê |
 | :-- | :-- |
-| `SUPER+D` | Launcher de apps (`>` no campo abre a galeria de wallpapers) |
+| `SUPER+D` | Launcher de apps (`>wallpaper ` no campo abre a galeria de wallpapers) |
 | `SUPER+SPACE` | Command Bar: acha apps, janelas abertas e arquivos; `>` lista ações e `>calc 2+2` calcula |
 | `SUPER+C` | Control Center: painel de vidro no canto direito (Esc ou clique fora fecha) |
 | `SUPER+I` | Seletor de IDE: VS Code (e os perfis Frontend e Full Stack TS), Zed, Cursor e Neovim |
