@@ -169,7 +169,7 @@
              borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
          }
  
-@@ -235,8 +235,10 @@
+@@ -235,8 +235,11 @@
  
              panel: panels.popoutsWrapper
              deformAmount: panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1
@@ -178,11 +178,12 @@
 +            // O fundo se estende para cima, junto da barra do topo.
 +            x: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth
 +            y: panels.popoutsWrapper.y + panels.popouts.y + root.borderThickness + bar.implicitHeight - panels.popouts.height * extraWidth
++            implicitWidth: panels.popouts.width
 +            implicitHeight: panels.popouts.height * (1 + extraWidth)
  
              Behavior on extraWidth {
                  Anim {}
-@@ -296,7 +298,8 @@
+@@ -296,7 +299,8 @@
              id: bar
  
              anchors.top: parent.top
@@ -192,7 +193,7 @@
  
              screen: root.screen
              screenState: root.screenState
-@@ -336,7 +339,7 @@
+@@ -336,7 +340,7 @@
  
          group: blobGroup
          x: panel.x + bar.implicitWidth
