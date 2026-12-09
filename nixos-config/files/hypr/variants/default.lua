@@ -46,6 +46,8 @@ return {
         -- estática aqui evita o painel ficar sem blur depois de trocar de variante.
         hl.layer_rule({ match = { namespace = "caelestia-drawers" }, blur = true, ignore_alpha = 0.3 })
         hl.layer_rule({ match = { namespace = "launcher" }, blur = true, ignore_alpha = 0.3 })
+        -- Control Center (Super + C): vidro, e a animação fica com o QML
+        hl.layer_rule({ match = { namespace = "caelestia-controlcenter" }, blur = true, ignore_alpha = 0.3, no_anim = true })
         -- Seletor de IDE (Super + I): vidro, e a animação fica com o QML
         hl.layer_rule({ match = { namespace = "caelestia-idepicker" }, blur = true, ignore_alpha = 0.3, no_anim = true })
         -- Command Bar (Super + Space): vidro, e a animação fica com o QML
