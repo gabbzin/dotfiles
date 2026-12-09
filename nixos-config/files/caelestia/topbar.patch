@@ -8,211 +8,143 @@
  import qs.utils
  import qs.modules.bar.popouts as BarPopouts
  
-@@ -15,21 +16,28 @@
+@@ -15,37 +16,36 @@
      required property BarPopouts.Wrapper popouts
      required property bool fullscreen
  
-+    // DIVERGÊNCIA NixOS: na variante glass a barra fica no topo (UiVariant lê o ui-variant).
-+    readonly property bool onTop: UiVariant.topBar
++    // DIVERGÊNCIA NixOS: a barra é horizontal, no topo (TopBar.qml); a lateral do upstream saiu.
      readonly property bool disabled: Strings.testRegexList(Config.bar.excludedScreens, screen.name)
  
      readonly property int clampedWidth: Math.max(Config.border.minThickness, implicitWidth)
-     readonly property int padding: Math.max(Tokens.padding.small, Config.border.thickness)
-     readonly property int contentWidth: Tokens.sizes.bar.innerWidth + padding * 2
+-    readonly property int padding: Math.max(Tokens.padding.small, Config.border.thickness)
+-    readonly property int contentWidth: Tokens.sizes.bar.innerWidth + padding * 2
 -    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? contentWidth : Config.border.thickness
-+    // Barra do topo mais fina que a lateral: só a altura dos itens (40px), sem o padding extra; igual nas duas variantes.
 +    readonly property int contentHeight: Tokens.sizes.bar.innerWidth
-+    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? (onTop ? contentHeight : contentWidth) : Config.border.thickness
++    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? contentHeight : Config.border.thickness
      readonly property bool shouldBeVisible: !fullscreen && !disabled && (Config.bar.persistent || screenState.bar || isHovered)
      property bool isHovered
  
      function closeTray(): void {
-         (content.item as Bar)?.closeTray();
-+        (topContent.item as TopBar)?.closeTray();
+-        (content.item as Bar)?.closeTray();
++        (content.item as TopBar)?.closeTray();
      }
  
 -    function checkPopout(y: real): void {
 -        (content.item as Bar)?.checkPopout(y);
-+    // Lateral: p = y do ponteiro. Topo: p = x do ponteiro.
-+    function checkPopout(p: real): void {
-+        (content.item as Bar)?.checkPopout(p);
-+        (topContent.item as TopBar)?.checkPopout(p);
-     }
- 
-     function handleWheel(y: real, angleDelta: point): void {
-@@ -37,17 +45,29 @@
+-    }
+-
+-    function handleWheel(y: real, angleDelta: point): void {
+-        (content.item as Bar)?.handleWheel(y, angleDelta);
++    // x = posição horizontal do ponteiro.
++    function checkPopout(x: real): void {
++        (content.item as TopBar)?.checkPopout(x);
      }
  
      clip: true
 -    visible: width > Config.border.thickness
-+    visible: onTop ? height > Config.border.thickness : width > Config.border.thickness
-+    // Esquerda: o implicitWidth é o inset esquerdo. Topo: o implicitHeight é o inset de cima.
++    visible: height > Config.border.thickness
++    // O implicitWidth é o inset esquerdo (a borda); o implicitHeight é o inset de cima (a barra).
      implicitWidth: fullscreen ? 0 : Config.border.thickness
-+    implicitHeight: onTop && !fullscreen ? Config.border.thickness : 0
++    implicitHeight: fullscreen ? 0 : Config.border.thickness
  
--    states: State {
--        name: "visible"
--        when: root.shouldBeVisible
-+    states: [
-+        State {
-+            name: "visible"
-+            when: root.shouldBeVisible && !root.onTop
+     states: State {
+         name: "visible"
+         when: root.shouldBeVisible
  
--        PropertyChanges {
+         PropertyChanges {
 -            root.implicitWidth: root.contentWidth
-+            PropertyChanges {
-+                root.implicitWidth: root.contentWidth
-+            }
-+        },
-+        State {
-+            name: "visibleTop"
-+            when: root.shouldBeVisible && root.onTop
-+
-+            PropertyChanges {
-+                root.implicitHeight: root.contentHeight
-+            }
++            root.implicitHeight: root.contentHeight
          }
--    }
-+    ]
+     }
  
-     transitions: [
+@@ -56,7 +56,7 @@
+ 
+             Anim {
+                 target: root
+-                property: "implicitWidth"
++                property: "implicitHeight"
+             }
+         },
          Transition {
-@@ -68,9 +88,29 @@
-                 property: "implicitWidth"
+@@ -65,7 +65,7 @@
+ 
+             Anim {
+                 target: root
+-                property: "implicitWidth"
++                property: "implicitHeight"
                  type: Anim.Emphasized
              }
-+        },
-+        Transition {
-+            from: ""
-+            to: "visibleTop"
-+
-+            Anim {
-+                target: root
-+                property: "implicitHeight"
-+            }
-+        },
-+        Transition {
-+            from: "visibleTop"
-+            to: ""
-+
-+            Anim {
-+                target: root
-+                property: "implicitHeight"
-+                type: Anim.Emphasized
-+            }
          }
-     ]
- 
-+    // Barra lateral (layout original): âncoras top/bottom/right.
+@@ -74,14 +74,13 @@
      Loader {
          id: content
  
-@@ -78,13 +118,44 @@
-         anchors.bottom: parent.bottom
-         anchors.right: parent.right
- 
--        active: root.shouldBeVisible
-+        active: root.shouldBeVisible && !root.onTop && UiVariant.ready
-+
-+        sourceComponent: leftBarComp
-+    }
-+
-+    // Barra do topo (variante glass): geometria explícita, sem âncora condicional.
-+    Loader {
-+        id: topContent
-+
-+        x: 0
-+        y: 0
+-        anchors.top: parent.top
+-        anchors.bottom: parent.bottom
+-        anchors.right: parent.right
 +        width: root.width
 +        height: root.contentHeight
-+
-+        active: root.shouldBeVisible && root.onTop && UiVariant.ready
-+
-+        sourceComponent: topBarComp
-+    }
-+
-+    Component {
-+        id: leftBarComp
+ 
+-        active: root.shouldBeVisible
++        // Espera a variante ser lida para não montar o layout errado no boot.
++        active: root.shouldBeVisible && UiVariant.ready
  
 -        sourceComponent: Bar {
-+        Bar {
-             width: root.contentWidth
+-            width: root.contentWidth
++        sourceComponent: TopBar {
              screen: root.screen
              screenState: root.screenState
              popouts: root.popouts
-+            fullscreen: root.fullscreen
-+        }
-+    }
-+
-+    Component {
-+        id: topBarComp
-+
-+        TopBar {
-+            screen: root.screen
-+            screenState: root.screenState
-+            popouts: root.popouts
-             fullscreen: root.fullscreen
-         }
-     }
 --- a/modules/bar/popouts/ClipWrapper.qml
 +++ b/modules/bar/popouts/ClipWrapper.qml
-@@ -3,6 +3,7 @@
- import QtQuick
- import Quickshell
- import qs.components
-+import qs.services
- import qs.modules.bar.popouts // Need to import this module so the Wrapper type is the same as others
- 
- Item {
-@@ -12,18 +13,29 @@
+@@ -12,25 +12,22 @@
      required property real borderThickness
  
      readonly property alias content: content
 -    property real offsetScale: x > 0 || content.hasCurrent ? 0 : 1
-+    // DIVERGÊNCIA NixOS: na barra do topo o popout desce da barra (centrado no ícone) em vez de sair da lateral.
-+    property real offsetScale: UiVariant.topBar ? (content.hasCurrent || content.isDetached ? 0 : 1) : (x > 0 || content.hasCurrent ? 0 : 1)
++    // DIVERGÊNCIA NixOS: o popout desce da barra do topo (centrado no ícone) em vez de sair da lateral.
++    property real offsetScale: content.hasCurrent || content.isDetached ? 0 : 1
  
      visible: width > 0 && height > 0
      clip: true
  
 -    implicitWidth: content.implicitWidth * (1 - offsetScale)
 -    implicitHeight: content.implicitHeight
-+    implicitWidth: UiVariant.topBar ? content.implicitWidth : content.implicitWidth * (1 - offsetScale)
-+    implicitHeight: UiVariant.topBar ? content.implicitHeight * (1 - offsetScale) : content.implicitHeight
++    implicitWidth: content.implicitWidth
++    implicitHeight: content.implicitHeight * (1 - offsetScale)
  
 -    x: content.isDetached ? (parent.width - content.nonAnimWidth) / 2 : 0
+-    y: {
 +    x: {
-+        if (content.isDetached)
-+            return (parent.width - content.nonAnimWidth) / 2;
-+        if (UiVariant.topBar) {
-+            const off = content.currentCenter - borderThickness - content.nonAnimWidth / 2;
-+            return Math.max(0, Math.min(off, parent.width - content.nonAnimWidth));
-+        }
-+        return 0;
-+    }
-     y: {
          if (content.isDetached)
-             return (parent.height - content.nonAnimHeight) / 2;
-+        if (UiVariant.topBar)
-+            return 0;
+-            return (parent.height - content.nonAnimHeight) / 2;
+-
+-        const off = content.currentCenter - borderThickness - content.nonAnimHeight / 2;
+-        const diff = parent.height - Math.floor(off + content.nonAnimHeight);
+-        if (diff < 0)
+-            return off + diff;
+-        return Math.max(off, 0);
++            return (parent.width - content.nonAnimWidth) / 2;
++        const off = content.currentCenter - borderThickness - content.nonAnimWidth / 2;
++        return Math.max(0, Math.min(off, parent.width - content.nonAnimWidth));
+     }
++    y: content.isDetached ? (parent.height - content.nonAnimHeight) / 2 : 0
  
-         const off = content.currentCenter - borderThickness - content.nonAnimHeight / 2;
-         const diff = parent.height - Math.floor(off + content.nonAnimHeight);
-@@ -58,8 +70,8 @@
+     Behavior on offsetScale {
+         Anim {}
+@@ -58,8 +55,6 @@
          screen: root.screen
          offsetScale: root.offsetScale
  
 -        anchors.verticalCenter: parent.verticalCenter
 -        anchors.left: parent.left
 -        anchors.leftMargin: (-implicitWidth - 5) * root.offsetScale
-+        // Posição explícita (âncoras condicionais não soltam depois que a variante carrega)
-+        x: UiVariant.topBar ? 0 : (-implicitWidth - 5) * root.offsetScale
-+        y: UiVariant.topBar ? (-implicitHeight - 5) * root.offsetScale : (parent.height - height) / 2
++        y: (-implicitHeight - 5) * root.offsetScale
      }
  }
 --- a/modules/drawers/ContentWindow.qml
 +++ b/modules/drawers/ContentWindow.qml
-@@ -89,13 +89,13 @@
+@@ -85,13 +85,13 @@
          id: emptyRegion
  
          x: panels.notifications.x + bar.implicitWidth
@@ -228,7 +160,7 @@
              width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + root.borderThickness
              height: panels.osd.height
          }
-@@ -170,7 +170,7 @@
+@@ -166,7 +166,7 @@
              radius: root.borderRounding
              borderLeft: bar.implicitWidth - anchors.margins - root.sdfBorderOffset
              borderRight: root.borderThickness - anchors.margins - root.sdfBorderOffset
@@ -237,36 +169,30 @@
              borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
          }
  
-@@ -239,8 +239,11 @@
+@@ -235,8 +235,10 @@
  
              panel: panels.popoutsWrapper
              deformAmount: panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1
 -            x: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth - panels.popouts.width * extraWidth
 -            implicitWidth: panels.popouts.width * (1 + extraWidth)
-+            // Barra do topo: o fundo se estende para cima (junto da barra); lateral: para a esquerda.
-+            x: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth - (UiVariant.topBar ? 0 : panels.popouts.width * extraWidth)
-+            y: panels.popoutsWrapper.y + panels.popouts.y + root.borderThickness + bar.implicitHeight - (UiVariant.topBar ? panels.popouts.height * extraWidth : 0)
-+            implicitWidth: panels.popouts.width * (UiVariant.topBar ? 1 : 1 + extraWidth)
-+            implicitHeight: panels.popouts.height * (UiVariant.topBar ? 1 + extraWidth : 1)
++            // O fundo se estende para cima, junto da barra do topo.
++            x: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth
++            y: panels.popoutsWrapper.y + panels.popouts.y + root.borderThickness + bar.implicitHeight - panels.popouts.height * extraWidth
++            implicitHeight: panels.popouts.height * (1 + extraWidth)
  
              Behavior on extraWidth {
                  Anim {}
-@@ -299,8 +302,12 @@
-         BarWrapper {
+@@ -296,7 +298,8 @@
              id: bar
  
--            anchors.top: parent.top
+             anchors.top: parent.top
 -            anchors.bottom: parent.bottom
-+            // Geometria explícita (âncoras condicionais não soltavam quando a variante carregava depois):
-+            // lateral = coluna à esquerda; topo = faixa em cima.
-+            x: 0
-+            y: 0
-+            width: UiVariant.topBar ? parent.width : implicitWidth
-+            height: UiVariant.topBar ? implicitHeight : parent.height
++            anchors.left: parent.left
++            anchors.right: parent.right
  
              screen: root.screen
              screenState: root.screenState
-@@ -340,7 +347,7 @@
+@@ -336,7 +339,7 @@
  
          group: blobGroup
          x: panel.x + bar.implicitWidth
@@ -282,27 +208,19 @@
      ExclusionZone {
          anchors.left: true
 -        exclusiveZone: root.bar.exclusiveZone
-+        exclusiveZone: root.bar.onTop ? contentItem.Config.border.thickness : root.bar.exclusiveZone
++        exclusiveZone: contentItem.Config.border.thickness
      }
  
      ExclusionZone {
          anchors.top: true
-+        exclusiveZone: root.bar.onTop ? root.bar.exclusiveZone : contentItem.Config.border.thickness
++        exclusiveZone: root.bar.exclusiveZone
      }
  
      ExclusionZone {
 --- a/modules/drawers/Interactions.qml
 +++ b/modules/drawers/Interactions.qml
-@@ -3,6 +3,7 @@
- import Quickshell
- import Caelestia.Config
- import qs.components
-+import qs.services
- import qs.components.controls
- import qs.modules.bar as Bar
- import qs.modules.bar.popouts as BarPopouts
-@@ -24,7 +25,7 @@
-     property bool utilitiesShortcutActive
+@@ -25,7 +25,7 @@
+     property bool sidebarShortcutActive
  
      function withinPanelHeight(panel: Item, x: real, y: real): bool {
 -        const panelY = root.borderThickness + panel.y;
@@ -310,7 +228,15 @@
          return y >= panelY - Config.border.rounding && y <= panelY + panel.height + Config.border.rounding;
      }
  
-@@ -41,9 +42,17 @@
+@@ -34,17 +34,21 @@
+         return x >= panelX - Config.border.rounding && x <= panelX + panel.width + Config.border.rounding;
+     }
+ 
+-    function inLeftPanel(panel: Item, x: real, y: real): bool {
+-        return x < bar.implicitWidth + panel.x + panel.width && withinPanelHeight(panel, x, y);
+-    }
+-
+     function inRightPanel(panel: Item, x: real, y: real): bool {
          return x > Math.min(width - Config.border.minThickness, bar.implicitWidth + panel.x) && withinPanelHeight(panel, x, y);
      }
  
@@ -329,16 +255,31 @@
      }
  
      function inBottomPanel(panel: Item, x: real, y: real, isCorner = false): bool {
-@@ -238,9 +247,9 @@
+@@ -52,14 +56,6 @@
+         return y > height - Math.max(Config.border.minThickness, Config.border.thickness + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
+     }
+ 
+-    function onWheel(event: WheelEvent): void {
+-        if (fullscreen)
+-            return;
+-        if (event.x < bar.implicitWidth) {
+-            bar.handleWheel(event.y, event.angleDelta);
+-        }
+-    }
+-
+     anchors.fill: parent
+     acceptedButtons: fullscreen ? Qt.NoButton : Qt.AllButtons
+     hoverEnabled: true
+@@ -242,9 +238,9 @@
          }
  
          // Show popouts on hover
 -        if (x < bar.implicitWidth) {
 -            bar.checkPopout(y);
 -        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inLeftPanel(panels.popoutsWrapper, x, y)) {
-+        if (UiVariant.topBar ? y < bar.implicitHeight : x < bar.implicitWidth) {
-+            bar.checkPopout(UiVariant.topBar ? x : y);
-+        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !(UiVariant.topBar ? inHangingPanel(panels.popoutsWrapper, x, y) : inLeftPanel(panels.popoutsWrapper, x, y))) {
++        if (y < bar.implicitHeight) {
++            bar.checkPopout(x);
++        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inHangingPanel(panels.popoutsWrapper, x, y)) {
              popouts.hasCurrent = false;
              bar.closeTray();
          }
@@ -354,15 +295,7 @@
          id: osdWrapper
 --- a/modules/drawers/Regions.qml
 +++ b/modules/drawers/Regions.qml
-@@ -4,6 +4,7 @@
- import Quickshell
- import Caelestia.Config
- import qs.modules.bar as Bar
-+import qs.services
- 
- Region {
-     id: root
-@@ -16,9 +17,9 @@
+@@ -16,9 +16,9 @@
      readonly property real clampedThickness: win.contentItem.Config.border.clampedThickness
  
      x: bar.clampedWidth + win.dragMaskPadding
@@ -374,13 +307,12 @@
      intersection: Intersection.Xor
  
      R {
-@@ -69,14 +70,15 @@
+@@ -69,14 +69,14 @@
  
      R {
          panel: root.panels.popoutsWrapper
 -        width: panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
-+        width: UiVariant.topBar ? panel.width : panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
-+        height: UiVariant.topBar ? panel.height * (1 - root.panels.popoutsWrapper.offsetScale) : panel.height
++        height: panel.height * (1 - root.panels.popoutsWrapper.offsetScale)
      }
  
      component R: Region {

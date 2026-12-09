@@ -1,7 +1,6 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para services/ no build).
 // Lê a variante de UI escolhida pelo script `ui-variant` (~/.local/state/caelestia/ui-variant).
-// A barra fica no topo em TODAS as variantes (a variante só muda o visual: blur, opacidade...).
-// Para voltar a ter a barra lateral numa variante, troque `topBar` por `name !== "default"`.
+// A variante só muda o visual (blur, opacidade, layout da TopBar...); as ferramentas são as mesmas.
 // Recarrega ao vivo quando o arquivo muda.
 pragma Singleton
 
@@ -16,7 +15,6 @@ Singleton {
     property string name: "default"
     // Só vira true depois de ler (ou falhar em ler) o arquivo; evita montar a barra do layout errado no boot.
     property bool ready: false
-    readonly property bool topBar: true
     // Variante Nava: barra com layout próprio (TopBar.qml); a altura é a mesma da default.
     readonly property bool nava: name === "nava"
 
