@@ -167,7 +167,7 @@ Item {
                     if (root.popouts.hasCurrent && root.popouts.currentName === "nowplaying")
                         root.popouts.hasCurrent = false;
                     else
-                        root.openPopout("nowplaying", () => nowPill.mapToItem(root, nowPill.width / 2, 0).x);
+                        root.openPopout("nowplaying", () => Math.round(nowPill.mapToItem(root, nowPill.width / 2, 0).x));
                 }
             }
         }
