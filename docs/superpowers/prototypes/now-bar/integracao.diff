@@ -12,7 +12,7 @@
          // Bandeja do sistema
          const trp = trayRow.mapFromItem(root, px, mid);
          const trayHit = trayRow.childAt(trp.x, trp.y);
-@@ -90,6 +95,20 @@
+@@ -90,6 +95,22 @@
          popouts.hasCurrent = false;
      }
  
@@ -23,6 +23,8 @@
 +
 +        sourceComponent: NowWaves {
 +            colour: nowPill.colour
++            quietLeft: (Tokens.padding.large + (nowPill.visible ? nowPill.x + nowPill.width : titleText.x + titleText.width) + 48) / root.width
++            quietRight: (Tokens.padding.large + trayRow.x - 48) / root.width
 +        }
 +
 +        Behavior on opacity {
@@ -33,7 +35,7 @@
      RowLayout {
          anchors.fill: parent
          anchors.leftMargin: Tokens.padding.large
-@@ -111,7 +130,7 @@
+@@ -111,7 +132,7 @@
  
              Layout.fillWidth: true
              // No Nava o título para antes das workspaces centralizadas (elide em vez de passar por baixo).
@@ -42,7 +44,7 @@
              Layout.alignment: Qt.AlignVCenter
              text: root.windowTitle
              color: Colours.palette.m3primary
-@@ -132,9 +151,26 @@
+@@ -132,9 +153,26 @@
              }
          }
  

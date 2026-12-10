@@ -11,6 +11,9 @@ ShaderEffect {
     property matrix4x4 low
     property matrix4x4 high
     property real gain: NowBarState.gain
+    property real quietLeft: 0
+    property real quietRight: 1
+    readonly property real fadeWidth: 48 / Math.max(1, width)
 
     // 32 bandas, tiradas das que o cava entrega.
     function pack(values: var, from: int): matrix4x4 {

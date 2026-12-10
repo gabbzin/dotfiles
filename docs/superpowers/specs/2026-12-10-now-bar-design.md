@@ -30,6 +30,8 @@ metade do peso da vencedora ganha dela. Capa sem cor viva: média.
 - No Control Center o botão "Ondas" é um tile normal da grade; ele e o tamanho só aparecem com música
   (tocando ou pausada).
 
+- As ondas quase somem atrás do texto da esquerda e dos ícones e relógio da direita; cheias no meio.
+
 ## Fora do escopo
 Visualizador no dashboard; áudio de outro aparelho (Spotify Connect), que o cava não ouve.
 

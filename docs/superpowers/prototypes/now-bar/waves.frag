@@ -7,6 +7,9 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float gain; // tamanho escolhido no Control Center
+    float quietLeft;  // até onde vai o texto da esquerda (fração da largura)
+    float quietRight; // onde começam os ícones e o relógio
+    float fadeWidth;
     vec4 colour;
     mat4 low;   // bandas 0..15
     mat4 high;  // bandas 16..31
@@ -44,5 +47,8 @@ void main() {
 
     vec4 back = layer(colour.rgb, min(level(x) * 0.95 * gain, 0.96), fromBottom);
     vec4 front = layer(mix(colour.rgb, vec3(1.0), 0.3), min(level(mod(x + 4.0, 31.0)) * 0.65 * gain, 0.96), fromBottom);
-    fragColor = (front + back * (1.0 - front.a)) * qt_Opacity;
+    // Atrás de texto e ícones as ondas quase somem, para não borrar a leitura.
+    float u = qt_TexCoord0.x;
+    float quiet = smoothstep(quietLeft - fadeWidth, quietLeft + fadeWidth, u) * (1.0 - smoothstep(quietRight - fadeWidth, quietRight + fadeWidth, u));
+    fragColor = (front + back * (1.0 - front.a)) * mix(0.08, 1.0, quiet) * qt_Opacity;
 }
