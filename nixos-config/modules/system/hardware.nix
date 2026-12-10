@@ -10,6 +10,17 @@ let
   chargeLimit = 80;
   chargeStart = chargeLimit - 5;
 
+  # Carga completa (#38): `on` sobe o limite para 100%, `off` volta ao limite acima.
+  # O tile do Control Center chama este script; o udev chama o `off` ao tirar da tomada.
+  batteryFullCharge = pkgs.writeShellApplication {
+    name = "battery-full-charge";
+    text = ''
+      CHARGE_LIMIT=${toString chargeLimit}
+      CHARGE_START=${toString chargeStart}
+    '' + builtins.readFile ../../files/battery/battery-full-charge.sh;
+  };
+  bat = "/sys/class/power_supply/BAT0";
+
   # Zera ac_status/dc_status do acpi-tad (o driver só aceita 0). Ver limpa-alarme-acpi abaixo.
   limpaAlarmeAcpi = pkgs.writeShellScript "limpa-alarme-acpi" ''
     for f in /sys/bus/platform/devices/ACPI000E:*/ac_status /sys/bus/platform/devices/ACPI000E:*/dc_status; do
@@ -25,16 +36,27 @@ in
   powerManagement.enable = true;
 
   # Teto de carga via sysfs do thinkpad_acpi (oneshot tardio: sysfs já existe).
-  # Runtime (sem rebuild): echo 85 | sudo tee /sys/class/power_supply/BAT0/charge_control_end_threshold
+  # Também libera os dois arquivos de limiar para o grupo wheel: o tile "Carga completa" do
+  # Control Center grava neles sem senha. Nada além deles fica gravável.
+  # Runtime (sem rebuild): battery-full-charge on|off|status
   systemd.services.battery-charge-limit = {
     description = "Limita carga da bateria (ThinkPad)";
     wantedBy = [ "multi-user.target" ];
     serviceConfig.Type = "oneshot";
+    # Fica "ativo" depois de rodar: assim o switch o reinicia quando o script muda (senão só no boot).
+    serviceConfig.RemainAfterExit = true;
     script = ''
-      echo ${toString chargeStart} > /sys/class/power_supply/BAT0/charge_control_start_threshold
-      echo ${toString chargeLimit} > /sys/class/power_supply/BAT0/charge_control_end_threshold
+      for f in ${bat}/charge_control_start_threshold ${bat}/charge_control_end_threshold; do
+        ${pkgs.coreutils}/bin/chgrp wheel "$f"
+        ${pkgs.coreutils}/bin/chmod g+w "$f"
+      done
+      ${batteryFullCharge}/bin/battery-full-charge off
     '';
   };
+  # Carga completa volta ao limite quando o carregador sai (mesmo com o shell fechado).
+  services.udev.extraRules = ''
+    SUBSYSTEM=="power_supply", KERNEL=="AC", ACTION=="change", ATTR{online}=="0", RUN+="${batteryFullCharge}/bin/battery-full-charge off"
+  '';
 
   # Áudio: PipeWire explícito e versionado (wpctl/wireplumber usados nos keybinds).
   security.rtkit.enable = true;
@@ -170,5 +192,6 @@ in
     cliphist
     pwvucontrol
     cava # visualizador de áudio do widget de mídia (Audio.cava)
+    batteryFullCharge # tile "Carga completa" do Control Center (#38)
   ];
 }

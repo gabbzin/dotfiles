@@ -17,7 +17,7 @@ return {
     touchpadScrollFactor       = 0.3,
     gestureFingers             = 3,
     workspaceSwipeFingers      = 4,
-    gestureFingersMore         = 4,
+    scrollMoveFingers          = 3, -- rola a fita de colunas do layout scrolling (#15)
 
     -- Blur
     blurEnabled                = true,
@@ -72,8 +72,8 @@ return {
     kbMoveWinFromWsSpecial     = "CTRL + SUPER + SHIFT + Down",
     kbMoveWinToWsNext          = { "SUPER + ALT + mouse_down", "SUPER + ALT + Page_Down", "CTRL + SUPER + SHIFT + Right" },
     kbMoveWinToWsPrev          = { "SUPER + ALT + mouse_up", "SUPER + ALT + Page_Up", "CTRL + SUPER + SHIFT + Left" },
-    kbNextWs                   = { "SUPER + mouse_down", "CTRL + SUPER + Right", "SUPER + Page_Down" },
-    kbPrevWs                   = { "SUPER + mouse_up", "CTRL + SUPER + Left", "SUPER + Page_Up" },
+    kbNextWs                   = { "SUPER + mouse_down", "CTRL + SUPER + Right", "SUPER + Page_Down", "SUPER + ALT + Down" }, -- #55: ↓ = próximo (animação vertical)
+    kbPrevWs                   = { "SUPER + mouse_up", "CTRL + SUPER + Left", "SUPER + Page_Up", "SUPER + ALT + Up" }, -- #55: ↑ = anterior
     kbNextWsGroup              = "CTRL + SUPER + mouse_down",
     kbPrevWsGroup              = "CTRL + SUPER + mouse_up",
 
@@ -87,10 +87,16 @@ return {
     kbGroupLockActive          = "SUPER + SHIFT + Comma",
 
     -- Window Actions
-    kbWindowDecreaseWidth      = { "SUPER + Minus", "SUPER + ALT + Left" },
-    kbWindowIncreaseWidth      = { "SUPER + Equal", "SUPER + ALT + Right" },
-    kbWindowDecreaseHeight     = { "SUPER + SHIFT + Minus", "SUPER + ALT + Up" },
-    kbWindowIncreaseHeight     = { "SUPER + SHIFT + Equal", "SUPER + ALT + Down" },
+    kbWindowDecreaseWidth      = "SUPER + Minus", -- #55: Super + Alt + ←/→ agora é foco
+    kbWindowIncreaseWidth      = "SUPER + Equal",
+    kbWindowDecreaseHeight     = "SUPER + SHIFT + Minus", -- #55: Super + Alt + ↑/↓ agora é workspace
+    kbWindowIncreaseHeight     = "SUPER + SHIFT + Equal",
+
+    -- Layout scrolling (#15)
+    kbColumnMoveLeft           = "SUPER + bracketleft",
+    kbColumnMoveRight          = "SUPER + bracketright",
+    kbColumnConsumePrev        = "SUPER + SHIFT + bracketleft",  -- junta na coluna da esquerda (ou tira dela)
+    kbColumnConsumeNext        = "SUPER + SHIFT + bracketright", -- junta na coluna da direita (ou tira dela)
 
     kbMoveWindow               = "SUPER + Z",
     kbResizeWindow             = "SUPER + X",
@@ -114,7 +120,10 @@ return {
     -- Apps
     kbTerminal                 = "SUPER + T",
     kbBrowser                  = "SUPER + W",
-    kbEditor                   = "SUPER + C",
+    kbIdePicker                = "SUPER + I", -- seletor de IDE
+    kbCommandBar               = "SUPER + SPACE", -- Command Bar (#11): apps, janelas e arquivos
+    kbControlCenter            = "SUPER + C", -- Control Center (#10), nas duas variantes
+    kbKeybindHelper            = "SUPER + H", -- helper de atalhos (#53): painel no canto com os atalhos
     kbFileExplorer             = "SUPER + E",
     kbAudioSettings            = "CTRL + ALT + V",
 

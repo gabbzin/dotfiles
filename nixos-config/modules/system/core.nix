@@ -79,6 +79,25 @@
     withUWSM = true;
   };
 
+  # Seletor de arquivos (#14): o Nautilus 51 implementa o FileChooser do portal, mas não instala
+  # o .portal dele. Sem isto, anexar um arquivo (navegador, Discord, …) abria o seletor antigo do
+  # GTK3, do portal gtk. O Nautilus vem do home/gab/files.nix e sobe pelo D-Bus quando chamado.
+  # O resto continua com o hyprland e o gtk (a mesma ordem do hyprland-portals.conf); o gtk só
+  # assume o seletor se o nautilus.portal sumir.
+  xdg.portal = {
+    extraPortals = [
+      (pkgs.writeTextDir "share/xdg-desktop-portal/portals/nautilus.portal" ''
+        [portal]
+        DBusName=org.gnome.Nautilus
+        Interfaces=org.freedesktop.impl.portal.FileChooser;
+      '')
+    ];
+    config.hyprland = {
+      default = [ "hyprland" "gtk" ];
+      "org.freedesktop.impl.portal.FileChooser" = [ "nautilus" "gtk" ];
+    };
+  };
+
   services.greetd = {
     enable = true;
     settings = {
@@ -94,6 +113,31 @@
   services.gnome.gnome-keyring.enable = true;
   services.gnome.gcr-ssh-agent.enable = false;
   programs.dconf.enable = true;
+
+  # Índice de arquivos do GNOME (#14): usado pelo Nautilus e pela Command Bar (#11).
+  # O que entra no índice fica no home/gab/files.nix (dconf do miner).
+  services.gnome.localsearch.enable = true;
+  services.gnome.tinysparql.enable = true;
+  # O miner não sobe sozinho fora do GNOME: o autostart dele é OnlyShowIn=GNOME;KDE;XFCE;…
+  # e a unidade não tem [Install] (só ativação D-Bus). Sobe com a sessão gráfica (UWSM), e só
+  # depois dela: a unidade tem ConditionEnvironment=XDG_SESSION_CLASS=user, variável que o UWSM
+  # importa no início da sessão. Partindo antes, a condição falha e a unidade é pulada em silêncio.
+  systemd.user.services.localsearch-3 = {
+    wantedBy = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+  };
+
+  # Lixeira, pendrive, celular e rede no Nautilus.
+  services.gvfs.enable = true;
+  services.udisks2.enable = true;
+
+  # A ativação do home-manager roda no boot, antes do login: sem XDG_RUNTIME_DIR e com um D-Bus
+  # temporário (dbus-run-session do dconfSettings). O dconf, carregando o módulo do gvfs, subia o
+  # gvfsd ali; sem XDG_RUNTIME_DIR ele montava o FUSE em ~/.gvfs e morria com o barramento,
+  # deixando uma montagem morta ("Conexão recusada" no Nautilus e o localsearch sem indexar a home).
+  # A ativação não precisa do gvfs: arquivos locais bastam.
+  systemd.services.home-manager-gab.environment.GIO_USE_VFS = "local";
 
   # gpu-screen-recorder exige cap_sys_admin no gsr-kms-server (store é
   # read-only: setcap direto impossível). Wrapper com a capability.

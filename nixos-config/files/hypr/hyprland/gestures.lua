@@ -12,17 +12,16 @@ hl.config({
     },
 })
 
-hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", action = "workspace" })
+-- Vertical, como a animação (#15): o eixo horizontal é das colunas do layout scrolling.
+hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "vertical", action = "workspace" })
+-- Layout scrolling (#15): deslizar na horizontal rola a fita de colunas, como no Niri.
+hl.gesture({ fingers = vars.scrollMoveFingers, direction = "horizontal", action = "scroll_move" })
 hl.gesture({ fingers = vars.gestureFingers, direction = "up", action = "special", workspace_name = "special" })
 hl.gesture({
     fingers   = vars.gestureFingers,
     direction = "down",
     action    = fn.toggle("specialws"),
 })
-hl.gesture({
-    fingers   = vars.gestureFingersMore,
-    direction = "down",
-    action    = function()
-        hl.exec_cmd(vars.sleepGestureCmd)
-    end,
-})
+
+-- Sem gesto de suspender (era 4 dedos para baixo): com o swipe de workspace em 4 dedos (#15),
+-- um toque torto apagava a máquina. Suspender fica no Super + Shift + L e no menu de sessão.
