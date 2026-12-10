@@ -476,20 +476,8 @@ in
 
         cp ${../../files/caelestia/BatteryStatus.qml} modules/bar/components/status/BatteryStatus.qml
 
-        # Ícone "manter acordado" (caffeine) nos status da barra. A TopBar já traz o
-        # delegate no arquivo próprio; na barra lateral o delegate entra logo após o `role: "id"`
-        # (âncora de uma linha só; se o upstream mudar, --replace-fail derruba o build).
+        # Ícone "manter acordado" (caffeine) nos status da barra (delegate na TopBar.qml).
         cp ${../../files/caelestia/KeepAwakeStatus.qml} modules/bar/components/status/KeepAwakeStatus.qml
-        substituteInPlace modules/bar/components/StatusIcons.qml \
-          --replace-fail 'role: "id"' 'role: "id"
-                DelegateChoice {
-                    roleValue: "idleInhibitor"
-                    delegate: EntryWrapper {
-                        KeepAwakeStatus {
-                            colour: root.colour
-                        }
-                    }
-                }'
 
         # Monitor auxiliar (ui-primary): sem barra/painéis, mas COM papel de parede.
         # O wallpaper usava Screens.screens (já filtrada por `enabled`); passa a usar todas as telas.

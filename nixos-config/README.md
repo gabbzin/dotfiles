@@ -73,10 +73,10 @@ Valem nas duas variantes. Os de tecla estão em `files/hypr/variables.lua` (a `h
   (`files/caelestia/dock/Dock.qml`); a config é o `dock.json` gerado no `home/gab/caelestia.nix`.
 
 ## Barra no topo (patch no Caelestia)
-O shell só tem barra lateral; a barra horizontal vem de `files/caelestia/`:
+O shell só tem barra lateral; a barra horizontal, que a substitui, vem de `files/caelestia/`:
 `topbar.patch` (BarWrapper, ContentWindow, Interactions, Regions, Panels, Exclusions,
 ClipWrapper) + `TopBar.qml`, `TopWorkspaces.qml`, `UiVariant.qml`. Valem para todas as
-variantes (`UiVariant.topBar`).
+variantes.
 
 Regerar o patch contra um `caelestia-shell` novo: copiar o fonte do input para uma pasta
 temporária, reaplicar as edições, e `diff -u --label a/<f> --label b/<f> orig/<f> new/<f>`
