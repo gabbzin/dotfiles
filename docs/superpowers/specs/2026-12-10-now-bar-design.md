@@ -32,6 +32,8 @@ metade do peso da vencedora ganha dela. Capa sem cor viva: média.
 
 - As ondas quase somem atrás do texto da esquerda e dos ícones e relógio da direita; cheias no meio.
 
+- Tamanho padrão das ondas: **Forte** (preferência confirmada no teste).
+
 ## Fora do escopo
 Visualizador no dashboard; áudio de outro aparelho (Spotify Connect), que o cava não ouve.
 

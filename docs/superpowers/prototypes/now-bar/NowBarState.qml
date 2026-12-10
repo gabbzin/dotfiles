@@ -11,7 +11,7 @@ Singleton {
 
     readonly property var levels: ["soft", "medium", "strong"]
     property bool enabled: true
-    property string level: "soft"
+    property string level: "strong"
     readonly property real gain: level === "strong" ? 1.9 : level === "medium" ? 1.4 : 1.0
 
     function save(): void {
@@ -37,7 +37,7 @@ Singleton {
         onLoaded: {
             const [on, l] = text().trim().split(" ");
             root.enabled = on !== "off";
-            root.level = root.levels.includes(l) ? l : "soft";
+            root.level = root.levels.includes(l) ? l : "strong";
         }
     }
 }
