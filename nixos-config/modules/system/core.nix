@@ -67,6 +67,9 @@
   services.tailscale.enable = true;
   services.flatpak.enable = true;
 
+  # Firmware e BIOS pelo LVFS: `fwupdmgr refresh && fwupdmgr get-updates`, depois `fwupdmgr update`.
+  services.fwupd.enable = true;
+
   networking.firewall.checkReversePath = "loose";
   networking.firewall.allowedUDPPorts = [ 41641 ];
   networking.firewall.allowedTCPPorts = [ 22 ];
