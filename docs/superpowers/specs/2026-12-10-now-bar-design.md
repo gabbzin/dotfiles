@@ -16,6 +16,17 @@ Ter a música à vista na barra, no estilo da One UI, com destaque na cor da cap
 - Pílula compacta (cerca de 62% da altura da barra). Título que passa de ~130 px rola sozinho
   (pausa de 2 s, ~35 px/s, em volta contínua); pausado, fica parado no começo.
 
+## Card (referência: Now Bar da One UI, imagem enviada em 10/12)
+- Capa como fundo, escurecida, cantos bem arredondados.
+- Topo: fone e nome da saída de áudio; botão que abre o popout de áudio.
+- Linha "música • artista" rolando, com o nome do player à direita.
+- Barra de progresso na cor da capa, onda sobre a parte já tocada, bolinha com borda branca.
+- Controles: aleatório, anterior, play/pause, próxima, repetir (o MPRIS não tem "curtir").
+
+## Cor da capa
+Matiz **viva** mais presente, não a dominante (em capa escura ela é preta). Vermelho com pelo menos
+metade do peso da vencedora ganha dela. Capa sem cor viva: média.
+
 ## Fora do escopo
 Visualizador no dashboard; áudio de outro aparelho (Spotify Connect), que o cava não ouve.
 
