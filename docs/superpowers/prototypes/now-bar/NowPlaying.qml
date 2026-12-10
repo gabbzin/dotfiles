@@ -21,6 +21,17 @@ ClippingRectangle {
     readonly property real progress: player && player.length > 0 ? Math.min(1, player.position / player.length) : 0
     readonly property color colour: swatch.colour
 
+    // Nome curto da saída; Bluetooth e outras ficam com o próprio nome.
+    function outputName(name: string): string {
+        if (/speaker/i.test(name))
+            return "Alto-falantes";
+        if (/headphone/i.test(name))
+            return "Fones";
+        if (/hdmi|displayport/i.test(name))
+            return "HDMI";
+        return name;
+    }
+
     function time(s: real): string {
         const t = Math.max(0, Math.floor(s));
         return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
@@ -104,7 +115,7 @@ ClippingRectangle {
             StyledText {
                 renderType: Text.QtRendering
                 Layout.fillWidth: true
-                text: Audio.sink?.description ?? ""
+                text: root.outputName(Audio.sink?.description ?? "")
                 elide: Text.ElideRight
                 color: "white"
             }

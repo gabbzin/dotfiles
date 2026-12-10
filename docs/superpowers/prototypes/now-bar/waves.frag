@@ -6,6 +6,7 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
+    float gain; // tamanho escolhido no Control Center
     vec4 colour;
     mat4 low;   // bandas 0..15
     mat4 high;  // bandas 16..31
@@ -41,7 +42,7 @@ void main() {
     float x = abs(qt_TexCoord0.x - 0.5) * 2.0 * 31.0;
     float fromBottom = 1.0 - qt_TexCoord0.y;
 
-    vec4 back = layer(colour.rgb, level(x) * 0.95, fromBottom);
-    vec4 front = layer(mix(colour.rgb, vec3(1.0), 0.3), level(mod(x + 4.0, 31.0)) * 0.65, fromBottom);
+    vec4 back = layer(colour.rgb, min(level(x) * 0.95 * gain, 0.96), fromBottom);
+    vec4 front = layer(mix(colour.rgb, vec3(1.0), 0.3), min(level(mod(x + 4.0, 31.0)) * 0.65 * gain, 0.96), fromBottom);
     fragColor = (front + back * (1.0 - front.a)) * qt_Opacity;
 }

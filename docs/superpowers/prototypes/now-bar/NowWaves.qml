@@ -10,6 +10,7 @@ ShaderEffect {
     property color colour: Colours.palette.m3primary
     property matrix4x4 low
     property matrix4x4 high
+    property real gain: NowBarState.gain
 
     // 32 bandas, tiradas das que o cava entrega.
     function pack(values: var, from: int): matrix4x4 {
@@ -34,13 +35,5 @@ ShaderEffect {
             root.low = root.pack(v, 0);
             root.high = root.pack(v, 16);
         }
-    }
-
-    // Diagnóstico do protótipo.
-    Timer {
-        running: true
-        interval: 2000
-        repeat: true
-        onTriggered: console.log("NOWDBG max", Math.max(...Array.from(Audio.cava.values)), "status", root.status, root.log)
     }
 }
