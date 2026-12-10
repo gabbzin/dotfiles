@@ -1,0 +1,88 @@
+--- a/modules/bar/TopBar.qml
++++ b/modules/bar/TopBar.qml
+@@ -66,6 +66,11 @@
+             return;
+         }
+ 
++        // Pílula de música: só abre no clique; o hover em cima dela não fecha o card.
++        const np = nowPill.mapFromItem(root, px, mid);
++        if (nowPill.visible && nowPill.contains(Qt.point(np.x, np.y)))
++            return;
++
+         // Bandeja do sistema
+         const trp = trayRow.mapFromItem(root, px, mid);
+         const trayHit = trayRow.childAt(trp.x, trp.y);
+@@ -90,6 +95,20 @@
+         popouts.hasCurrent = false;
+     }
+ 
++    Loader {
++        anchors.fill: parent
++        opacity: Players.active?.isPlaying ? 1 : 0
++        active: opacity > 0
++
++        sourceComponent: NowWaves {
++            colour: nowPill.colour
++        }
++
++        Behavior on opacity {
++            Anim {}
++        }
++    }
++
+     RowLayout {
+         anchors.fill: parent
+         anchors.leftMargin: Tokens.padding.large
+@@ -111,7 +130,7 @@
+ 
+             Layout.fillWidth: true
+             // No Nava o título para antes das workspaces centralizadas (elide em vez de passar por baixo).
+-            Layout.maximumWidth: root.nava ? Math.max(0, centerWorkspaces.x - parent.x - x - Tokens.spacing.large) : Number.POSITIVE_INFINITY
++            Layout.maximumWidth: root.nava ? Math.min(Math.ceil(implicitWidth), Math.max(0, centerWorkspaces.x - parent.x - x - Tokens.spacing.large - (nowPill.visible ? nowPill.implicitWidth + Tokens.spacing.large : 0))) : Math.ceil(implicitWidth)
+             Layout.alignment: Qt.AlignVCenter
+             text: root.windowTitle
+             color: Colours.palette.m3primary
+@@ -132,9 +151,26 @@
+             }
+         }
+ 
++        NowPill {
++            id: nowPill
++
++            Layout.alignment: Qt.AlignVCenter
++            visible: (Players.active?.trackTitle ?? "") !== ""
++
++            MouseArea {
++                anchors.fill: parent
++                cursorShape: Qt.PointingHandCursor
++                onClicked: {
++                    if (root.popouts.hasCurrent && root.popouts.currentName === "nowplaying")
++                        root.popouts.hasCurrent = false;
++                    else
++                        root.openPopout("nowplaying", () => nowPill.mapToItem(root, nowPill.width / 2, 0).x);
++                }
++            }
++        }
++
+         // No Nava o título tem largura máxima; o espaço que sobra empurra o resto para a direita.
+         Item {
+-            visible: root.nava
+             Layout.fillWidth: true
+         }
+ 
+--- a/modules/bar/popouts/Content.qml
++++ b/modules/bar/popouts/Content.qml
+@@ -103,6 +103,13 @@
+         }
+ 
+         Popout {
++            name: "nowplaying"
++            sourceComponent: NowPlaying {
++                popouts: root.popouts
++            }
++        }
++
++        Popout {
+             name: "battery"
+             sourceComponent: Battery {}
+         }
