@@ -13,6 +13,9 @@ Ter a música à vista na barra, no estilo da One UI, com destaque na cor da cap
   persiste, como o "Clawd na barra".
 - As duas variantes.
 
+- Pílula compacta (cerca de 62% da altura da barra). Título que passa de ~130 px rola sozinho
+  (pausa de 2 s, ~35 px/s, em volta contínua); pausado, fica parado no começo.
+
 ## Fora do escopo
 Visualizador no dashboard; áudio de outro aparelho (Spotify Connect), que o cava não ouve.
 
