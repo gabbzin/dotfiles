@@ -1,18 +1,19 @@
-// PROTÓTIPO: tamanho das ondas da barra, escolhido no Control Center e salvo entre reinícios.
+// DIVERGÊNCIA NixOS (arquivo novo, copiado para services/ no build).
+// Ondas da barra: liga/desliga e tamanho, escolhidos no Control Center e salvos entre reinícios.
 pragma Singleton
 
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.utils
+import "nowbar/logic.js" as Logic
 
 Singleton {
     id: root
 
-    readonly property var levels: ["soft", "medium", "strong"]
     property bool enabled: true
     property string level: "strong"
-    readonly property real gain: level === "strong" ? 1.9 : level === "medium" ? 1.4 : 1.0
+    readonly property real gain: Logic.waveGain(level)
 
     function save(): void {
         file.setText((enabled ? "on " : "off ") + level + "\n");
@@ -35,9 +36,9 @@ Singleton {
         path: `${Paths.state}/now-bar-waves`
         printErrors: false
         onLoaded: {
-            const [on, l] = text().trim().split(" ");
-            root.enabled = on !== "off";
-            root.level = root.levels.includes(l) ? l : "strong";
+            const saved = Logic.parseWaves(text());
+            root.enabled = saved.enabled;
+            root.level = saved.level;
         }
     }
 }

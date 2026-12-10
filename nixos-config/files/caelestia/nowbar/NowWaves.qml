@@ -1,5 +1,5 @@
-// PROTÓTIPO: ondas de som atravessando a barra inteira, desenhadas num shader.
-// Compilar depois de editar o waves.frag: qsb --qt6 -o waves.frag.qsb waves.frag
+// DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
+// Ondas de som atravessando a barra (#73), no shader waves.frag (compilado no build).
 import QtQuick
 import Caelestia.Services
 import qs.services

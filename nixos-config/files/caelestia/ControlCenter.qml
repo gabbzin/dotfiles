@@ -31,6 +31,7 @@ Scope {
     id: root
 
     property bool open: false
+    readonly property bool hasMusic: (Players.active?.trackTitle ?? "") !== ""
     // Monitor em que o painel abre: o que tinha o foco no momento do atalho.
     property ShellScreen screen: Quickshell.screens[0]
 
@@ -375,12 +376,57 @@ Scope {
                     }
 
                     Tile {
+                        visible: root.hasMusic
+                        icon: "graphic_eq"
+                        label: "Ondas"
+                        detail: checked ? "Na barra" : "Desligadas"
+                        checked: NowBarState.enabled
+                        onToggled: NowBarState.setEnabled(!checked)
+                    }
+
+                    Tile {
                         visible: root.windowLayout !== ""
                         icon: "view_column"
                         label: "Colunas"
                         detail: checked ? "Scrolling" : "Lado a lado"
                         checked: root.windowLayout === "scrolling"
                         onToggled: layoutSet.running = true
+                    }
+                }
+
+                // Tamanho das ondas: só com música (tocando ou pausada) e as ondas ligadas.
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.small
+                    visible: root.hasMusic && NowBarState.enabled
+
+                    Repeater {
+                        model: [["soft", "Suave"], ["medium", "Média"], ["strong", "Forte"]]
+
+                        StyledRect {
+                            id: option
+
+                            required property var modelData
+                            readonly property bool selected: NowBarState.level === modelData[0]
+
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitHeight: 36
+                            radius: Tokens.rounding.full
+                            color: selected ? Colours.palette.m3primary : Colours.tPalette.m3surfaceContainer
+
+                            StyledText {
+                                anchors.centerIn: parent
+                                text: option.modelData[1]
+                                color: option.selected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: NowBarState.setLevel(option.modelData[0])
+                            }
+                        }
                     }
                 }
 

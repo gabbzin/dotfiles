@@ -1,4 +1,5 @@
-// PROTÓTIPO: texto que rola sozinho quando não cabe.
+// DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
+// Texto que rola sozinho quando não cabe.
 pragma ComponentBehavior: Bound
 
 import QtQuick

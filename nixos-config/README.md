@@ -83,6 +83,16 @@ temporária, reaplicar as edições, e `diff -u --label a/<f> --label b/<f> orig
 arquivo a arquivo. Testar sem rebuild rodando uma cópia do shell com
 `quickshell -p <pasta>` (parar o serviço `caelestia` antes e religar depois).
 
+## Now Bar (música na barra)
+Com um player aberto, aparece uma pílula ao lado do nome do app, na cor da capa; o clique abre o
+card com progresso e controles. Tocando, as ondas atravessam a barra. No Control Center (`Super + C`)
+o botão **Ondas** liga e desliga, com tamanho Suave, Média ou Forte (salvo em
+`~/.local/state/caelestia/now-bar-waves`); ele só aparece quando há música. As ondas só reagem ao
+áudio que sai deste computador (Spotify Connect em outro aparelho não conta).
+
+Peças em `files/caelestia/nowbar/`; a lógica é testada com
+`node --test nixos-config/files/caelestia/nowbar/tests/*.test.mjs`.
+
 ## Claude Code no shell (o Clawd)
 O Clawd reage ao Claude Code na dock (no lugar do gato, enquanto houver sessão aberta) e na
 barra do topo, nas duas variantes. Na barra é um botão do Control Center ("Clawd na barra"):

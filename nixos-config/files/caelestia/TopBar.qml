@@ -1,6 +1,7 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
 // Barra horizontal no topo, usada em todas as variantes (ver services/UiVariant.qml).
-// Logo, workspaces, título da janela, Clawd (Claude Code), bandeja, ícones de status, relógio e power.
+// Logo, workspaces, título da janela, Now Bar (#73, nowbar/), Clawd (Claude Code), bandeja, ícones de
+// status, relógio e power.
 // No Nava (UiVariant.nava): logo e app à esquerda, workspaces no centro da tela e
 // bandeja, status e relógio à direita; sem o power (ele vai para o Control Center).
 // Os popouts (rede, bluetooth, bateria, áudio, bandeja, janela ativa) descem da barra:
@@ -66,6 +67,11 @@ Item {
             return;
         }
 
+        // Pílula de música: só abre no clique; o hover em cima dela não fecha o card.
+        const np = nowPill.mapFromItem(root, px, mid);
+        if (nowPill.visible && nowPill.contains(Qt.point(np.x, np.y)))
+            return;
+
         // Bandeja do sistema
         const trp = trayRow.mapFromItem(root, px, mid);
         const trayHit = trayRow.childAt(trp.x, trp.y);
@@ -90,6 +96,22 @@ Item {
         popouts.hasCurrent = false;
     }
 
+    Loader {
+        anchors.fill: parent
+        opacity: NowBarState.enabled && Players.active?.isPlaying ? 1 : 0
+        active: opacity > 0
+
+        sourceComponent: NowWaves {
+            colour: nowPill.colour
+            quietLeft: (Tokens.padding.large + (nowPill.visible ? nowPill.x + nowPill.width : titleText.x + titleText.width) + 48) / root.width
+            quietRight: (Tokens.padding.large + trayRow.x - 48) / root.width
+        }
+
+        Behavior on opacity {
+            Anim {}
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: Tokens.padding.large
@@ -111,7 +133,7 @@ Item {
 
             Layout.fillWidth: true
             // No Nava o título para antes das workspaces centralizadas (elide em vez de passar por baixo).
-            Layout.maximumWidth: root.nava ? Math.max(0, centerWorkspaces.x - parent.x - x - Tokens.spacing.large) : Number.POSITIVE_INFINITY
+            Layout.maximumWidth: root.nava ? Math.min(Math.ceil(implicitWidth), Math.max(0, centerWorkspaces.x - parent.x - x - Tokens.spacing.large - (nowPill.visible ? nowPill.implicitWidth + Tokens.spacing.large : 0))) : Math.ceil(implicitWidth)
             Layout.alignment: Qt.AlignVCenter
             text: root.windowTitle
             color: Colours.palette.m3primary
@@ -132,9 +154,26 @@ Item {
             }
         }
 
+        NowPill {
+            id: nowPill
+
+            Layout.alignment: Qt.AlignVCenter
+            visible: (Players.active?.trackTitle ?? "") !== ""
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.popouts.hasCurrent && root.popouts.currentName === "nowplaying")
+                        root.popouts.hasCurrent = false;
+                    else
+                        root.openPopout("nowplaying", () => nowPill.mapToItem(root, nowPill.width / 2, 0).x);
+                }
+            }
+        }
+
         // No Nava o título tem largura máxima; o espaço que sobra empurra o resto para a direita.
         Item {
-            visible: root.nava
             Layout.fillWidth: true
         }
 

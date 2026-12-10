@@ -1,4 +1,5 @@
-// PROTÓTIPO: pílula "tocando agora" na barra.
+// DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
+// Now Bar (#73): pílula "tocando agora" na barra do topo.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets

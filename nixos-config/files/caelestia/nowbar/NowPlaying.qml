@@ -1,4 +1,5 @@
-// PROTÓTIPO: card no estilo da Now Bar da One UI.
+// DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/popouts/ no build).
+// Card da Now Bar (#73), no estilo da One UI.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,6 +11,7 @@ import Caelestia.Services
 import qs.components
 import qs.services
 import qs.modules.bar
+import "../../../services/nowbar/logic.js" as Logic
 
 ClippingRectangle {
     id: root
@@ -20,22 +22,6 @@ ClippingRectangle {
     readonly property bool playing: player?.isPlaying ?? false
     readonly property real progress: player && player.length > 0 ? Math.min(1, player.position / player.length) : 0
     readonly property color colour: swatch.colour
-
-    // Nome curto da saída; Bluetooth e outras ficam com o próprio nome.
-    function outputName(name: string): string {
-        if (/speaker/i.test(name))
-            return "Alto-falantes";
-        if (/headphone/i.test(name))
-            return "Fones";
-        if (/hdmi|displayport/i.test(name))
-            return "HDMI";
-        return name;
-    }
-
-    function time(s: real): string {
-        const t = Math.max(0, Math.floor(s));
-        return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
-    }
 
     implicitWidth: 400
     implicitHeight: column.implicitHeight + 32
@@ -50,8 +36,15 @@ ClippingRectangle {
         onTriggered: root.player?.positionChanged()
     }
 
-    ServiceRef {
-        service: Audio.cava
+    // O cava só roda com música tocando.
+    Loader {
+        active: root.playing
+
+        sourceComponent: Item {
+            ServiceRef {
+                service: Audio.cava
+            }
+        }
     }
 
     CoverColour {
@@ -115,7 +108,7 @@ ClippingRectangle {
             StyledText {
                 renderType: Text.QtRendering
                 Layout.fillWidth: true
-                text: root.outputName(Audio.sink?.description ?? "")
+                text: Logic.outputName(Audio.sink?.description ?? "")
                 elide: Text.ElideRight
                 color: "white"
             }
@@ -229,13 +222,13 @@ ClippingRectangle {
             StyledText {
                 renderType: Text.QtRendering
                 Layout.fillWidth: true
-                text: root.time(root.player?.position ?? 0)
+                text: Logic.formatTime(root.player?.position ?? 0)
                 color: "#ccffffff"
             }
 
             StyledText {
                 renderType: Text.QtRendering
-                text: root.time(root.player?.length ?? 0)
+                text: Logic.formatTime(root.player?.length ?? 0)
                 color: "#ccffffff"
             }
         }

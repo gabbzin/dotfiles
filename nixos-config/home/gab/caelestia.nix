@@ -524,6 +524,28 @@ in
           --replace-fail '    CommandBar {}' '    CommandBar {}
             Dock {}'
 
+        # Now Bar (#73): pílula e card de música, ondas na barra e o tamanho delas no Control Center
+        # (TopBar.qml e ControlCenter.qml usam). O card entra como mais um popout da barra.
+        mkdir -p services/nowbar
+        cp ${../../files/caelestia/nowbar/logic.js} services/nowbar/logic.js
+        cp ${../../files/caelestia/nowbar/NowBarState.qml} services/NowBarState.qml
+        cp ${../../files/caelestia/nowbar/NowPill.qml} modules/bar/NowPill.qml
+        cp ${../../files/caelestia/nowbar/NowWaves.qml} modules/bar/NowWaves.qml
+        cp ${../../files/caelestia/nowbar/Marquee.qml} modules/bar/Marquee.qml
+        cp ${../../files/caelestia/nowbar/CoverColour.qml} modules/bar/CoverColour.qml
+        cp ${../../files/caelestia/nowbar/NowPlaying.qml} modules/bar/popouts/NowPlaying.qml
+        ${pkgs.qt6.qtshadertools}/bin/qsb --qt6 -o modules/bar/waves.frag.qsb ${../../files/caelestia/nowbar/waves.frag}
+        # Âncora de uma linha só; o novo popout entra antes dos menus da bandeja.
+        substituteInPlace modules/bar/popouts/Content.qml \
+          --replace-fail 'Repeater {' 'Popout {
+                    name: "nowplaying"
+                    sourceComponent: NowPlaying {
+                        popouts: root.popouts
+                    }
+                }
+
+                Repeater {'
+
         # Claude Code no shell: serviço (IPC "claude") e o Clawd, usado pela dock e pela barra do topo.
         cp ${../../files/caelestia/claude/ClaudeState.qml} services/ClaudeState.qml
         mkdir -p services/claude
