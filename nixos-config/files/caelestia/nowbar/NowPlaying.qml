@@ -13,7 +13,7 @@ import qs.services
 import qs.modules.bar
 import "../../../services/nowbar/logic.js" as Logic
 
-ClippingRectangle {
+Item {
     id: root
 
     required property PopoutState popouts
@@ -25,8 +25,6 @@ ClippingRectangle {
 
     implicitWidth: 400
     implicitHeight: column.implicitHeight + 32
-    radius: 40
-    color: "#101010"
 
     Timer {
         running: root.playing
@@ -54,19 +52,26 @@ ClippingRectangle {
     }
 
     // Capa de fundo, escurecida para o texto aparecer.
-    Image {
-        id: art
-
+    // Só o fundo passa pelo recorte: ele desenha numa textura, o que borraria o texto.
+    ClippingRectangle {
         anchors.fill: parent
-        source: Players.getArtUrl(root.player)
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        mipmap: true
-    }
+        radius: 40
+        color: "#101010"
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#99000000"
+        Image {
+            id: art
+
+            anchors.fill: parent
+            source: Players.getArtUrl(root.player)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            mipmap: true
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#99000000"
+        }
     }
 
     component Control: MaterialIcon {
@@ -106,7 +111,6 @@ ClippingRectangle {
             }
 
             StyledText {
-                renderType: Text.QtRendering
                 Layout.fillWidth: true
                 text: Logic.outputName(Audio.sink?.description ?? "")
                 elide: Text.ElideRight
@@ -132,7 +136,6 @@ ClippingRectangle {
             }
 
             StyledText {
-                renderType: Text.QtRendering
                 text: Players.getIdentity(root.player)
                 color: "white"
             }
@@ -220,14 +223,12 @@ ClippingRectangle {
 
         RowLayout {
             StyledText {
-                renderType: Text.QtRendering
                 Layout.fillWidth: true
                 text: Logic.formatTime(root.player?.position ?? 0)
                 color: "#ccffffff"
             }
 
             StyledText {
-                renderType: Text.QtRendering
                 text: Logic.formatTime(root.player?.length ?? 0)
                 color: "#ccffffff"
             }

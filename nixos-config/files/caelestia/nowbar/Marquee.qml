@@ -28,7 +28,7 @@ Item {
         StyledText {
             id: title
 
-            renderType: Text.QtRendering
+            renderType: scroll.running ? Text.QtRendering : Text.NativeRendering
 
             color: marquee.color
             onTextChanged: {
@@ -39,7 +39,7 @@ Item {
         }
 
         StyledText {
-            renderType: Text.QtRendering
+            renderType: scroll.running ? Text.QtRendering : Text.NativeRendering
             visible: marquee.overflow
             text: title.text
             font: title.font
