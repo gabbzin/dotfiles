@@ -27,6 +27,9 @@ Ter a música à vista na barra, no estilo da One UI, com destaque na cor da cap
 Matiz **viva** mais presente, não a dominante (em capa escura ela é preta). Vermelho com pelo menos
 metade do peso da vencedora ganha dela. Capa sem cor viva: média.
 
+- No Control Center o botão "Ondas" é um tile normal da grade; ele e o tamanho só aparecem com música
+  (tocando ou pausada).
+
 ## Fora do escopo
 Visualizador no dashboard; áudio de outro aparelho (Spotify Connect), que o cava não ouve.
 
