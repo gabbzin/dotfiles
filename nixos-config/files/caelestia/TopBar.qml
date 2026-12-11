@@ -1,6 +1,9 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/ no build).
 // Barra horizontal no topo, usada em todas as variantes (ver services/UiVariant.qml).
-// Logo, workspaces, título da janela, bandeja, ícones de status, relógio e power.
+// Logo, workspaces, título da janela, Now Bar (#73, nowbar/), Clawd (Claude Code), bandeja, ícones de
+// status, relógio e power.
+// No Nava (UiVariant.nava): logo e app à esquerda, workspaces no centro da tela e
+// bandeja, status e relógio à direita; sem o power (ele vai para o Control Center).
 // Os popouts (rede, bluetooth, bateria, áudio, bandeja, janela ativa) descem da barra:
 // checkPopout(x) é chamado pelo Interactions com a posição horizontal do ponteiro.
 pragma ComponentBehavior: Bound
@@ -27,6 +30,7 @@ Item {
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
 
+    readonly property bool nava: UiVariant.nava
     readonly property color statusColour: Colours.palette.m3secondary
 
     readonly property string windowTitle: {
@@ -63,6 +67,11 @@ Item {
             return;
         }
 
+        // Pílula de música: só abre no clique; o hover em cima dela não fecha o card.
+        const np = nowPill.mapFromItem(root, px, mid);
+        if (nowPill.visible && nowPill.contains(Qt.point(np.x, np.y)))
+            return;
+
         // Bandeja do sistema
         const trp = trayRow.mapFromItem(root, px, mid);
         const trayHit = trayRow.childAt(trp.x, trp.y);
@@ -87,6 +96,22 @@ Item {
         popouts.hasCurrent = false;
     }
 
+    Loader {
+        anchors.fill: parent
+        opacity: NowBarState.enabled && Players.active?.isPlaying ? 1 : 0
+        active: opacity > 0
+
+        sourceComponent: NowWaves {
+            colour: nowPill.colour
+            quietLeft: (Tokens.padding.large + (nowPill.visible ? nowPill.x + nowPill.width : titleText.x + titleText.width) + 48) / root.width
+            quietRight: (Tokens.padding.large + trayRow.x - 48) / root.width
+        }
+
+        Behavior on opacity {
+            Anim {}
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: Tokens.padding.large
@@ -98,6 +123,7 @@ Item {
         }
 
         TopWorkspaces {
+            visible: !root.nava // no Nava ficam centralizadas, fora do RowLayout
             Layout.alignment: Qt.AlignVCenter
             screen: root.screen
         }
@@ -106,6 +132,8 @@ Item {
             id: titleText
 
             Layout.fillWidth: true
+            // No Nava o título para antes das workspaces centralizadas (elide em vez de passar por baixo).
+            Layout.maximumWidth: root.nava ? Math.min(Math.ceil(implicitWidth), Math.max(0, centerWorkspaces.x - parent.x - x - Tokens.spacing.large - (nowPill.visible ? nowPill.implicitWidth + Tokens.spacing.large : 0))) : Math.ceil(implicitWidth)
             Layout.alignment: Qt.AlignVCenter
             text: root.windowTitle
             color: Colours.palette.m3primary
@@ -124,6 +152,39 @@ Item {
                         root.openPopout("activewindow", () => titleText.mapToItem(root, Math.min(titleText.implicitWidth, titleText.width) / 2, 0).x);
                 }
             }
+        }
+
+        NowPill {
+            id: nowPill
+
+            Layout.alignment: Qt.AlignVCenter
+            visible: (Players.active?.trackTitle ?? "") !== ""
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.popouts.hasCurrent && root.popouts.currentName === "nowplaying")
+                        root.popouts.hasCurrent = false;
+                    else
+                        root.openPopout("nowplaying", () => Math.round(nowPill.mapToItem(root, nowPill.width / 2, 0).x));
+                }
+            }
+        }
+
+        // No Nava o título tem largura máxima; o espaço que sobra empurra o resto para a direita.
+        Item {
+            Layout.fillWidth: true
+        }
+
+        // Clawd reagindo ao Claude Code (services/ClaudeState.qml), nas duas variantes. Liga e desliga
+        // no Control Center; ligado e sem sessão aberta, ele dorme aqui.
+        // Altura da barra inteira: os GIFs já trazem folga em cima (balão de "!", chapéu de festa).
+        ClaudePet {
+            Layout.alignment: Qt.AlignVCenter
+            visible: ClaudeState.showInBar
+            size: root.height
+            source: ClaudeState.barGif
         }
 
         // Bandeja do sistema
@@ -251,9 +312,20 @@ Item {
         }
 
         Power {
+            visible: !root.nava
             Layout.alignment: Qt.AlignVCenter
             screenState: root.screenState
         }
+    }
+
+    // Workspaces no centro exato da barra (só no Nava). Ficam fora do RowLayout porque
+    // o centro do layout depende da largura dos itens dos lados.
+    TopWorkspaces {
+        id: centerWorkspaces
+
+        visible: root.nava
+        anchors.centerIn: parent
+        screen: root.screen
     }
 
     // Envolve cada ícone de status com o nome do popout correspondente (igual ao StatusIcons.qml).

@@ -1,6 +1,6 @@
 # Caelestia = prioridade para Hyprland (base).
 # Etapa 2 vai adicionar hypr-vars.lua (kitty, SUPER+D) + hypr-user.lua (atalhos resgatados).
-{ caelestia-shell, pkgs, lib, ... }:
+{ caelestia-shell, config, pkgs, lib, ... }:
 
 let
   # Settings base do shell (visual "default"). Cada variante de UI vira um JSON em
@@ -58,9 +58,180 @@ let
     };
   };
 
+  # Dock (#12), nas duas variantes: ~/.config/caelestia/dock.json, recarregado ao vivo.
+  # logo: ícone do tema no começo da dock, só decorativo ("" esconde).
+  # pinned: ids de .desktop (sem a extensão), na ordem da dock.
+  # metrics: cpu, cpuTemp, memory, gpu, gpuTemp, storage (na ordem; [] esconde o canto).
+  # cat: "music" (anima com música, no ritmo), "always" ou "off".
+  # gif: caminho do GIF do gato ("" = o bongocat do Caelestia; aceita ~).
+  dock = {
+    logo = "nix-snowflake";
+    pinned = [ "brave-browser" "kitty" "code" ];
+    metrics = [ "cpu" "memory" "cpuTemp" ];
+    cat = "music";
+    # Kakashi (arquivo local, fora do repositório).
+    gif = "~/gifs/kakshi.gif";
+  };
+
+  # Claude Code no shell: o Clawd reage aos eventos do Claude Code na dock e na barra do topo,
+  # nas duas variantes. ~/.config/caelestia/claude.json, recarregado ao vivo (logic.js do claude/).
+  # dock: na dock, no lugar do gato enquanto houver sessão aberta.
+  # bar: na barra do topo, até a primeira escolha no Control Center ("Clawd na barra"), que vale daí em diante.
+  # sleepMinutes: parado por esse tempo, ele dorme.
+  # gifs: GIF de cada estado; estado sem GIF usa o do idle. Os do Clawd saem do `clawd-gifs`
+  # (uma vez só; baixa do clawd-pet para ~/gifs/clawd, fora do repositório: a arte não é nossa).
+  claude = {
+    dock = true;
+    bar = true;
+    sleepMinutes = 10;
+    gifs = lib.mapAttrs (_: name: "~/gifs/clawd/${name}.gif") {
+      idle = "idle";
+      greeting = "wave"; # sessão nova (passageiro)
+      thinking = "work_read"; # prompt enviado, entre uma ferramenta e outra
+      working = "work"; # Bash, Edit, Write e o resto
+      reading = "work_read"; # Read
+      searching = "work_search"; # Grep, Glob, WebSearch, WebFetch
+      attention = "attention"; # pedido de permissão
+      compacting = "dance";
+      celebrating = "celebrate"; # terminou a resposta (passageiro)
+      error = "startled"; # a resposta falhou (passageiro)
+      sleeping = "sleep";
+    };
+  };
+
+  # Hook do Claude Code: repassa cada evento para o IPC "claude" do shell. Só o nome do evento, o id
+  # da sessão, o nome da ferramenta e o tipo do aviso (nada de prompt, comando ou arquivo).
+  # Sempre sai com 0 e em até 2 s: com o shell fechado, o Claude Code segue normal.
+  # Fala com o shell pelo `caelestia-shell ipc` do próprio pacote (o mesmo -p da instância rodando):
+  # `qs` não está no PATH, e `qs -c caelestia` procuraria uma config com esse nome, que não existe aqui.
+  claudeShellHook = pkgs.writeShellApplication {
+    name = "claude-shell-hook";
+    runtimeInputs = [ pkgs.coreutils pkgs.jq config.programs.caelestia.package ];
+    text = ''
+      # Separador \x1f (não é espaço em branco): com tab, o `read` juntaria campos vazios.
+      IFS=$'\x1f' read -r event session tool kind < <(
+        jq -r '[.hook_event_name, .session_id, .tool_name, .notification_type] | map(. // "" | tostring) | join("\u001f")' 2>/dev/null
+      ) || exit 0
+      [ -n "$event" ] || exit 0
+      timeout 2 caelestia-shell ipc call claude event "$event" "$session" "$tool" "$kind" >/dev/null 2>&1 || true
+    '';
+  };
+
+  # Eventos ligados ao hook. "*" = matcher das ferramentas (todas).
+  claudeHookEvents = {
+    SessionStart = null;
+    SessionEnd = null;
+    UserPromptSubmit = null;
+    PreToolUse = "*";
+    PostToolUse = "*";
+    PostToolUseFailure = "*";
+    PermissionRequest = "*";
+    Notification = null;
+    PreCompact = null;
+    Stop = null;
+    StopFailure = null;
+  };
+  claudeHooks = lib.mapAttrs (_: matcher:
+    [ ({ hooks = [ { type = "command"; command = "${claudeShellHook}/bin/claude-shell-hook"; async = true; timeout = 5; } ]; }
+      // lib.optionalAttrs (matcher != null) { inherit matcher; }) ]
+  ) claudeHookEvents;
+
+  # clawd-demo: passa o Clawd por todos os estados, na ordem de uma sessão (para mostrar a dock e a
+  # barra sem abrir o Claude Code). Usa uma sessão falsa no IPC "claude" e a encerra no fim (ou no
+  # Ctrl+C). Começa com `reset`: sessões reais mais urgentes esconderiam a demo; elas voltam sozinhas
+  # no próximo evento do Claude Code. Os passageiros (greeting 3 s, celebrating 5 s, error 6 s)
+  # voltam a idle antes se o tempo por estado for maior que o deles.
+  clawdDemo = pkgs.writeShellApplication {
+    name = "clawd-demo";
+    runtimeInputs = [ pkgs.coreutils config.programs.caelestia.package ];
+    text = ''
+      uso="Uso: clawd-demo [segundos por estado, padrão 3] [-l|--loop]"
+      hold=3
+      loop=0
+      for arg in "$@"; do
+        case "$arg" in
+          -l|--loop) loop=1 ;;
+          -h|--help) echo "$uso"; exit 0 ;;
+          *)
+            if [[ "$arg" =~ ^[0-9]+([.][0-9]+)?$ ]]; then hold=$arg
+            else echo "$uso" >&2; exit 2
+            fi ;;
+        esac
+      done
+
+      session=clawd-demo
+      ipc() { timeout 2 caelestia-shell ipc call claude "$@"; }
+      send() { ipc event "$1" "$session" "''${2:-}" "''${3:-}" >/dev/null; }
+
+      if ! ipc current >/dev/null 2>&1; then
+        echo "clawd-demo: o shell não respondeu ao IPC \"claude\" (o caelestia está rodando?)" >&2
+        exit 1
+      fi
+      [ -d "$HOME/gifs/clawd" ] || echo "clawd-demo: ~/gifs/clawd não existe; rode clawd-gifs antes" >&2
+
+      trap 'send SessionEnd 2>/dev/null || true' EXIT
+      trap 'echo; exit 130' INT TERM
+
+      # rótulo, depois evento, ferramenta e tipo do aviso (como o claude-shell-hook manda).
+      step() {
+        local label=$1
+        shift
+        send "$@"
+        printf '  %-12s %s\n' "$(ipc current)" "$label"
+        sleep "$hold"
+      }
+
+      demo() {
+        step "sessão nova" SessionStart
+        # idle não tem evento próprio: sessão recriada por um evento que não muda o estado.
+        send SessionEnd
+        step "parado, esperando o prompt" Demo
+        step "prompt enviado" UserPromptSubmit
+        step "lendo um arquivo" PreToolUse Read
+        step "procurando" PreToolUse Grep
+        step "rodando uma ferramenta" PreToolUse Bash
+        step "pedindo permissão" PermissionRequest Bash
+        step "compactando o contexto" PreCompact
+        step "a resposta falhou" StopFailure
+        step "terminou a resposta" Stop
+        step "esperando há um tempo" Notification "" idle_prompt
+      }
+
+      ipc reset >/dev/null
+      echo "Clawd: todos os estados, $hold s cada (Ctrl+C para parar)"
+      demo
+      while [ "$loop" = 1 ]; do
+        send SessionEnd
+        echo "  ---"
+        demo
+      done
+    '';
+  };
+
+  # clawd-gifs: baixa os GIFs do Clawd e deixa o fundo transparente (ver o script).
+  clawdGifs = pkgs.writers.writePython3Bin "clawd-gifs" {
+    libraries = [ pkgs.python3Packages.pillow ];
+    flakeIgnore = [ "E501" ];
+  } (builtins.readFile ../../files/caelestia/claude/clawd-gifs.py);
+
+  # Seletor de IDE (Super + I, #25). A ordem vira o atalho numérico (1, 2, 3...).
+  # `icon` é o nome do ícone do tema (o mesmo do Icon= do .desktop).
+  vscodeProfiles = [ "Frontend" "Full Stack TS" ];
+  idePicker =
+    [ { name = "VS Code"; icon = "vscode"; command = [ "code" ]; } ]
+    ++ map (p: { name = "VS Code · ${p}"; icon = "vscode"; command = [ "code" "--profile" p ]; }) vscodeProfiles
+    ++ [
+      { name = "Zed"; icon = "zed"; command = [ "zeditor" ]; }
+      { name = "Cursor"; icon = "cursor"; command = [ "cursor" ]; }
+      { name = "Neovim"; icon = "nvim"; command = [ "kitty" "nvim" ]; }
+    ];
+
   # Cada variante nova parte da base: `nome = lib.recursiveUpdate baseSettings { ... };`
   variants = {
     default = baseSettings;
+    # Nava (épico #17): por enquanto o shell é igual à base; a barra, o dock e os
+    # painéis próprios entram nos próximos sub-PRs.
+    nava = lib.recursiveUpdate baseSettings { };
   };
 
   uiVariant = pkgs.writeShellApplication {
@@ -266,6 +437,13 @@ let
       done
     '';
   };
+
+  # "Abrir com" da Command Bar (#11): abre um caminho com o .desktop escolhido (gio launch).
+  commandBarOpen = pkgs.writeShellApplication {
+    name = "command-bar-open";
+    runtimeInputs = [ pkgs.glib ];
+    text = builtins.readFile ../../files/caelestia/commandbar/command-bar-open.sh;
+  };
 in
 {
   imports = [ caelestia-shell.homeManagerModules.default ];
@@ -298,25 +476,91 @@ in
 
         cp ${../../files/caelestia/BatteryStatus.qml} modules/bar/components/status/BatteryStatus.qml
 
-        # Ícone "manter acordado" (caffeine) nos status da barra. A TopBar já traz o
-        # delegate no arquivo próprio; na barra lateral o delegate entra logo após o `role: "id"`
-        # (âncora de uma linha só; se o upstream mudar, --replace-fail derruba o build).
+        # Ícone "manter acordado" (caffeine) nos status da barra (delegate na TopBar.qml).
         cp ${../../files/caelestia/KeepAwakeStatus.qml} modules/bar/components/status/KeepAwakeStatus.qml
-        substituteInPlace modules/bar/components/StatusIcons.qml \
-          --replace-fail 'role: "id"' 'role: "id"
-                DelegateChoice {
-                    roleValue: "idleInhibitor"
-                    delegate: EntryWrapper {
-                        KeepAwakeStatus {
-                            colour: root.colour
-                        }
-                    }
-                }'
 
         # Monitor auxiliar (ui-primary): sem barra/painéis, mas COM papel de parede.
         # O wallpaper usava Screens.screens (já filtrada por `enabled`); passa a usar todas as telas.
         substituteInPlace modules/background/Background.qml \
           --replace-fail "model: Screens.screens.filter(" "model: Quickshell.screens.filter("
+
+        # Control Center (#10): módulo novo, registrado no shell.qml. Abre pelo atalho global
+        # caelestia:controlCenter (Super + C, kbControlCenter no variables.lua), nas duas variantes.
+        mkdir -p modules/controlcenter
+        cp ${../../files/caelestia/ControlCenter.qml} modules/controlcenter/ControlCenter.qml
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.lock' 'import qs.modules.lock
+        import qs.modules.controlcenter' \
+          --replace-fail '    AreaPicker {}' '    AreaPicker {}
+            ControlCenter {}'
+
+        # Seletor de IDE (#25), nas duas variantes: Super + I chama caelestia:idePicker.
+        mkdir -p modules/idepicker
+        cp ${../../files/caelestia/IdePicker.qml} modules/idepicker/IdePicker.qml
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.controlcenter' 'import qs.modules.controlcenter
+        import qs.modules.idepicker' \
+          --replace-fail '    ControlCenter {}' '    ControlCenter {}
+            IdePicker {}'
+
+        # Command Bar (#11), nas duas variantes: Super + Space chama caelestia:commandBar.
+        # O logic.js vai junto (import "logic.js" no CommandBar.qml).
+        mkdir -p modules/commandbar
+        cp ${../../files/caelestia/commandbar/CommandBar.qml} modules/commandbar/CommandBar.qml
+        cp ${../../files/caelestia/commandbar/logic.js} modules/commandbar/logic.js
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.idepicker' 'import qs.modules.idepicker
+        import qs.modules.commandbar' \
+          --replace-fail '    IdePicker {}' '    IdePicker {}
+            CommandBar {}'
+
+        # Dock (#12), nas duas variantes.
+        mkdir -p modules/dock
+        cp ${../../files/caelestia/dock/Dock.qml} modules/dock/Dock.qml
+        cp ${../../files/caelestia/dock/logic.js} modules/dock/logic.js
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.commandbar' 'import qs.modules.commandbar
+        import qs.modules.dock' \
+          --replace-fail '    CommandBar {}' '    CommandBar {}
+            Dock {}'
+
+        # Now Bar (#73): pílula e card de música, ondas na barra e o tamanho delas no Control Center
+        # (TopBar.qml e ControlCenter.qml usam). O card entra como mais um popout da barra.
+        mkdir -p services/nowbar
+        cp ${../../files/caelestia/nowbar/logic.js} services/nowbar/logic.js
+        cp ${../../files/caelestia/nowbar/NowBarState.qml} services/NowBarState.qml
+        cp ${../../files/caelestia/nowbar/NowPill.qml} modules/bar/NowPill.qml
+        cp ${../../files/caelestia/nowbar/NowWaves.qml} modules/bar/NowWaves.qml
+        cp ${../../files/caelestia/nowbar/Marquee.qml} modules/bar/Marquee.qml
+        cp ${../../files/caelestia/nowbar/CoverColour.qml} modules/bar/CoverColour.qml
+        cp ${../../files/caelestia/nowbar/NowPlaying.qml} modules/bar/popouts/NowPlaying.qml
+        ${pkgs.qt6.qtshadertools}/bin/qsb --qt6 -o modules/bar/waves.frag.qsb ${../../files/caelestia/nowbar/waves.frag}
+        # Âncora de uma linha só; o novo popout entra antes dos menus da bandeja.
+        substituteInPlace modules/bar/popouts/Content.qml \
+          --replace-fail 'Repeater {' 'Popout {
+                    name: "nowplaying"
+                    sourceComponent: NowPlaying {
+                        popouts: root.popouts
+                    }
+                }
+
+                Repeater {'
+
+        # Claude Code no shell: serviço (IPC "claude") e o Clawd, usado pela dock e pela barra do topo.
+        cp ${../../files/caelestia/claude/ClaudeState.qml} services/ClaudeState.qml
+        mkdir -p services/claude
+        cp ${../../files/caelestia/claude/logic.js} services/claude/logic.js
+        cp ${../../files/caelestia/claude/ClaudePet.qml} components/ClaudePet.qml
+
+        # Helper de atalhos (#53), nas duas variantes: Super + H chama caelestia:keybindHelper.
+        mkdir -p modules/keybindhelper
+        cp ${../../files/caelestia/keybindhelper/KeybindHelper.qml} modules/keybindhelper/KeybindHelper.qml
+        cp ${../../files/caelestia/keybindhelper/logic.js} modules/keybindhelper/logic.js
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.dock' 'import qs.modules.dock
+        import qs.modules.keybindhelper' \
+          --replace-fail '    Dock {}' '    Dock {}
+            KeybindHelper {}'
       '';
     });
 
@@ -326,11 +570,14 @@ in
   # shell.json deixa de ser symlink da store: vira arquivo gravável escolhido por variante.
   xdg.configFile = {
     "caelestia/shell.json".enable = lib.mkForce false;
+    "caelestia/ide-picker.json".text = builtins.toJSON idePicker;
+    "caelestia/dock.json".text = builtins.toJSON dock;
+    "caelestia/claude.json".text = builtins.toJSON claude;
   } // lib.mapAttrs' (name: settings:
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
 
-  home.packages = [ uiVariant uiPrimary keepAwake ];
+  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen claudeShellHook clawdGifs clawdDemo ];
 
   # O plugin qtengine não chega ao Quickshell, então o Qt cairia no tema hicolor
   # (ícones de notificação quebrados). QS_ICON_THEME força o tema.
@@ -350,6 +597,32 @@ in
     };
     Install.WantedBy = [ "graphical-session.target" ];
   };
+
+  # Hooks do Claude Code no ~/.claude/settings.json. O arquivo é do Claude Code (ele grava permissões
+  # e preferências nele), então não vira symlink da store: a cada rebuild, tira os hooks antigos do
+  # claude-shell-hook (o caminho na store muda) e põe os atuais, sem mexer no resto. JSON inválido
+  # fica como está, com um aviso.
+  home.activation.claudeShellHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    settings="$HOME/.claude/settings.json"
+    jq=${pkgs.jq}/bin/jq
+    if [ -e "$settings" ] && ! $jq -e 'type == "object"' "$settings" >/dev/null 2>&1; then
+      warnEcho "$settings não é um objeto JSON válido; hooks do Claude no shell não instalados"
+    else
+      current="$( [ -e "$settings" ] && cat "$settings" || echo '{}' )"
+      updated="$(printf '%s' "$current" | $jq --argjson ours ${lib.escapeShellArg (builtins.toJSON claudeHooks)} '
+        def mine: (.command // "") | test("/bin/claude-shell-hook$");
+        .hooks = (
+          ((.hooks // {}) | with_entries(.value |= (map(.hooks |= map(select(mine | not))) | map(select(.hooks | length > 0)))))
+          | with_entries(select(.value | length > 0))
+        )
+        | reduce ($ours | to_entries[]) as $e (.; .hooks[$e.key] = ((.hooks[$e.key] // []) + $e.value))
+      ')"
+      if [ "$updated" != "$current" ]; then
+        run mkdir -p "$HOME/.claude"
+        run sh -c 'printf "%s\n" "$1" > "$2"' _ "$updated" "$settings"
+      fi
+    fi
+  '';
 
   # A cada rebuild, regrava o shell.json a partir da variante ativa (fonte da verdade = Nix).
   home.activation.caelestiaShellJson = lib.hm.dag.entryAfter [ "linkGeneration" ] ''

@@ -14,6 +14,9 @@
     settings = {
       font_size = "12.5";
       shell = "${pkgs.fish}/bin/fish";
+      # Sem lembrar o tamanho: o kitty gravava "maximizado" e toda janela nova abria assim,
+      # ocupando a tela inteira no layout scrolling (#15). Com isto vale o tamanho inicial abaixo.
+      remember_window_size = "no";
       initial_window_width = "75c";
       initial_window_height = "25c";
       allow_remote_control = "socket-only";

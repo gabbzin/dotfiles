@@ -48,6 +48,10 @@ hl.window_rule({ match = { fullscreen_state_internal = 1 }, opacity = vars.windo
 -- Center all floating windows except xwayland windows (xwayland popups count as windows)
 hl.window_rule({ match = { float = true, xwayland = false }, center = true })
 
+-- Layout scrolling (#15): navegador e editor abrem numa coluna mais larga (65%); o resto usa o
+-- scrolling.column_width (50%). Super + -/= troca depois.
+hl.window_rule({ match = { class = "brave-browser|firefox|code|Code|dev.zed.Zed" }, scrolling_width = 0.65 })
+
 -- Picture in picture (move and resize done via resizer in execs.lua)
 hl.window_rule({
     match             = { title = "Picture(-| )in(-| )[Pp]icture" },

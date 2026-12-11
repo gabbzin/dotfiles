@@ -2,7 +2,7 @@
 # - hypr-vars.lua: fundido em variables.lua pelo hyprland.lua do Caelestia.
 # - hypr-user.lua: executado por último (require no fim do hyprland.lua).
 # Sincronizar com upstream: diff -r files/hypr ~/GitHub/caelestia/hypr
-{ ... }:
+{ pkgs, ... }:
 
 {
   xdg.configFile."hypr" = {
@@ -10,13 +10,46 @@
     recursive = true;
   };
 
+  # layout-mode [scrolling|dwindle|toggle|status] (#15): troca o layout das janelas sem rebuild.
+  # Grava a escolha em ~/.local/state/caelestia/layout (o general.lua lê no boot e em todo reload)
+  # e aplica na hora. O tile "Colunas" do Control Center (Nava) chama este script.
+  # O hyprctl vem do PATH da sessão, para casar com o Hyprland que está rodando.
+  home.packages = [
+    (pkgs.writeShellApplication {
+      name = "layout-mode";
+      runtimeInputs = [ pkgs.coreutils pkgs.libnotify ];
+      text = ''
+        state="$HOME/.local/state/caelestia/layout"
+        current=scrolling
+        if [ -r "$state" ] && [ "$(head -n1 "$state")" = dwindle ]; then current=dwindle; fi
+
+        case "''${1:-status}" in
+          status) echo "$current"; exit 0 ;;
+          toggle) if [ "$current" = scrolling ]; then new=dwindle; else new=scrolling; fi ;;
+          scrolling | dwindle) new="$1" ;;
+          *)
+            echo "uso: layout-mode scrolling|dwindle|toggle|status" >&2
+            exit 2
+            ;;
+        esac
+
+        mkdir -p "$(dirname "$state")"
+        printf '%s\n' "$new" > "$state"
+        hyprctl eval "hl.config({ general = { layout = \"$new\" } })" >/dev/null
+
+        if [ "$new" = scrolling ]; then label="Colunas (scrolling)"; else label="Lado a lado (dwindle)"; fi
+        notify-send -t 2000 "Layout" "$label" || true
+      '';
+    })
+  ];
+
   # Apps reais desta máquina + seus atalhos (launcher SÓ SUPER+D).
   xdg.configFile."caelestia/hypr-vars.lua".text = ''
     return {
       terminal = "kitty",
       browser = "brave",
       editor = "code",
-      fileExplorer = "dolphin",
+      fileExplorer = "nautilus",
       audioSettings = "pwvucontrol",
 
       cursorTheme = "Bibata-Modern-Ice",
@@ -34,15 +67,15 @@
       windowGapsOut = 4,
       singleWindowGapsOut = 4,
 
-      -- Swipe de 3 dedos troca workspace (Caelestia usa 4; gesto de 3 dedos p/ cima/baixo continua indo pro special).
-      workspaceSwipeFingers = 3,
+      -- Trackpad (#15): 3 dedos na horizontal rolam as colunas do layout scrolling e 4 trocam de
+      -- workspace (padrão do variables.lua). 3 dedos para cima/baixo continuam indo pro special.
     }
   '';
 
   # Resgates do dotfile antigo (dotfiles/hyprland, em análise).
   xdg.configFile."caelestia/hypr-user.lua".text = ''
     -- ALT+F4 também fecha a janela (hábito Windows).
-    hl.bind("ALT + F4", hl.dsp.window.close())
+    hl.bind("ALT + F4", hl.dsp.window.close(), { description = "Janelas: fecha a janela" })
 
     -- JARVIS: sem trava de workspace (regras removidas de propósito).
     -- O jarvis instancia direto no ws via exec_cmd com workspace.
@@ -50,8 +83,8 @@
 
     -- JARVIS: SUPER+J abre o setup direto, SUPER+SHIFT+J é push-to-talk.
     -- Caminho absoluto porque o Hyprland não herda o PATH do fish.
-    hl.bind("SUPER + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis"))
-    hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis-push"))
+    hl.bind("SUPER + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis"), { description = "Apps: Jarvis" })
+    hl.bind("SUPER + SHIFT + J", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis-push"), { description = "Apps: Jarvis, aperte e fale" })
     -- Tecla Copilot do ThinkPad (wev: SUPER+SHIFT+key201 XF86Assistant).
     -- Sozinha = setup direto; com ALT segurado = push-to-talk.
     hl.bind("SUPER + SHIFT + XF86Assistant", hl.dsp.exec_cmd("/home/gab/.local/bin/jarvis"))
@@ -60,7 +93,7 @@
     -- SUPER+Return abre o kitty limpo (kbTerminal); SUPER+ALT+Return
     -- pergunta o nome antes (kitty-title). Dentro do kitty, o rename
     -- continua no Ctrl+Shift+Alt+T nativo.
-    hl.bind("SUPER + ALT + Return", hl.dsp.exec_cmd("kitty-title"))
+    hl.bind("SUPER + ALT + Return", hl.dsp.exec_cmd("kitty-title"), { description = "Apps: terminal com nome" })
 
     -- SUPER+SHIFT+F: "preenche a tela mantendo a barra". Se a janela estiver flutuante,
     -- deixa de flutuar e maximiza; se não, alterna maximizado (SUPER+F segue sendo fullscreen).
@@ -72,13 +105,9 @@
       else
         hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized" }))
       end
-    end)
+    end, { description = "Janelas: preenche a tela mantendo a barra" })
 
-    -- SUPER+ALT+setas troca de workspace (-1/+1, resgatado do dotfile antigo).
-    -- (wsstep parte do monitor principal, então funciona mesmo com o foco no auxiliar.)
-    local fn = require("utils.functions")
-    hl.bind("SUPER + ALT + left", fn.wsstep("focus", -1))
-    hl.bind("SUPER + ALT + right", fn.wsstep("focus", 1))
+    -- SUPER+ALT+setas (#55) agora vive no keybinds.lua: ←/→ foco na coluna, ↑/↓ workspace.
 
     -- Tampa do notebook: switch:on = tampa fechada, switch:off = aberta (testado em runtime com log).
     -- Fechar: eDP-1 sai do ar e o Hyprland re-aloca os workspaces dele pro monitor externo.
@@ -93,10 +122,10 @@
 
     -- SUPER+SHIFT+I: liga/desliga o "manter acordado" (caffeine): tela sem bloquear/apagar
     -- (o ícone de café na barra mostra o estado). Caminho absoluto: o Hyprland não herda o PATH do fish.
-    hl.bind("SUPER + SHIFT + I", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/keep-awake toggle"))
+    hl.bind("SUPER + SHIFT + I", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/keep-awake toggle"), { description = "Sistema: manter acordado (caffeine)" })
 
     -- SUPER+U: alterna o monitor principal (o outro vira auxiliar, só com apps).
-    hl.bind("SUPER + U", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/ui-primary toggle"))
+    hl.bind("SUPER + U", hl.dsp.exec_cmd("/etc/profiles/per-user/gab/bin/ui-primary toggle"), { description = "Sistema: troca o monitor principal" })
 
     -- Foco/workspace em outro monitor não pode teleportar o mouse (os atalhos de workspace
     -- agem no monitor principal mesmo com o mouse no auxiliar).

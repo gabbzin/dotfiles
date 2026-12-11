@@ -24,7 +24,6 @@
     ventoy
     unzip
     mission-center
-    kdePackages.dolphin
     vscode
     zed-editor
     # Suíte de escritório: Writer (Word), Calc (Excel), Impress (PowerPoint).

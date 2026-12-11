@@ -10,6 +10,7 @@
     imports = [
       ./caelestia.nix
       ./hyprland.nix
+      ./night-light.nix
       ./fish.nix
       ./terminal.nix
       ./kitty.nix
@@ -17,6 +18,7 @@
       ./editors.nix
       ./tools.nix
       ./packages.nix
+      ./files.nix
     ];
   };
 
