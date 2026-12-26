@@ -1,0 +1,88 @@
+// Testes da lógica do card do sistema. Rodar: node --test tests/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { loadLogic, plain } from "./load-logic.mjs";
+
+const L = loadLogic();
+// steps: [[cpu em %, instante em ms], ...]
+const run = (steps, start = L.initialMood()) => steps.reduce((m, [cpu, t]) => L.nextMood(m, cpu, t), start);
+
+test("dorme só depois de 8 s abaixo de 5%", () => {
+  assert.equal(run([[2, 1000], [2, 8999]]).mood, "normal");
+  assert.equal(run([[2, 1000], [2, 9000]]).mood, "dormindo");
+});
+
+test("um pico no meio zera a contagem do sono", () => {
+  assert.equal(run([[2, 1000], [6, 5000], [2, 6000], [2, 9500]]).mood, "normal");
+});
+
+test("dormindo só acorda acima de 10%", () => {
+  const s = run([[2, 1000], [2, 9000]]);
+  assert.equal(run([[9, 10000], [4, 11000], [10, 12000]], s).mood, "dormindo");
+  assert.equal(run([[11, 10000]], s).mood, "normal");
+});
+
+test("assusta depois de 2 s acima de 85% e acalma abaixo de 70%", () => {
+  const s = run([[90, 1000], [90, 3000]]);
+  assert.equal(run([[90, 1000], [90, 2999]]).mood, "normal");
+  assert.equal(s.mood, "assustado");
+  assert.equal(run([[75, 4000]], s).mood, "assustado");
+  assert.equal(run([[69, 4000]], s).mood, "normal");
+});
+
+test("dormindo se assusta se a CPU continua alta depois de acordar", () => {
+  const s = run([[2, 1000], [2, 9000]]);
+  assert.equal(run([[95, 10000]], s).mood, "normal");
+  assert.equal(run([[95, 10000], [95, 12000]], s).mood, "assustado");
+});
+
+test("nada mudou: devolve o mesmo objeto", () => {
+  const m = L.nextMood(L.initialMood(), 30, 1000);
+  assert.equal(L.nextMood(m, 40, 2000), m);
+});
+
+test("leitura inválida mantém o humor", () => {
+  const s = run([[90, 1000], [90, 3000]]);
+  assert.equal(L.nextMood(s, NaN, 4000), s);
+  assert.equal(L.nextMood(s, undefined, 4000), s);
+});
+
+test("visibleItems esconde o que não está instalado e mantém itens sem comando", () => {
+  const items = [{ name: "Node", icon: "n", command: "node" }, { name: "Go", icon: "g", command: "go" }, { name: "Git", icon: "i", command: "git" }, { name: "React", icon: "r" }];
+  const info = L.parseInfo(JSON.stringify({ tools: { node: "24.21.0", git: "" } }));
+  assert.deepEqual(plain(L.visibleItems(items, info)), [
+    { name: "Node", icon: "n", tip: "Node 24.21.0" }, { name: "Git", icon: "i", tip: "Git" }, { name: "React", icon: "r", tip: "React" }]);
+});
+
+test("JSON inválido ou incompleto vira vazio", () => {
+  const vazio = { generation: null, packages: null, dotfiles: null, tools: {} };
+  for (const t of ["", "{", "null", "[]", "{}", '{"generation":"x","dotfiles":{},"tools":[]}'])
+    assert.deepEqual(plain(L.parseInfo(t)), vazio);
+  for (const t of ["", "null", '{"dev":3}']) assert.deepEqual(plain(L.parseConfig(t)), { agentes: [], dev: [] });
+  for (const t of ["", "null", '{"layout":"x","pet":1}']) assert.deepEqual(plain(L.parseState(t)), { layout: "aquario", pet: "axolote" });
+});
+
+test("JSON válido passa inteiro", () => {
+  const info = { generation: 145, packages: 1557, dotfiles: { tag: "v4.1.0", ahead: 2 }, tools: { git: "2.55.0" } };
+  assert.deepEqual(plain(L.parseInfo(JSON.stringify(info))), info);
+  assert.deepEqual(plain(L.parseState('{"layout":"vitrine","pet":"gif"}')), { layout: "vitrine", pet: "gif" });
+  // Item sem nome ou sem ícone não tem o que desenhar.
+  const ok = { name: "Git", icon: "git.svg" };
+  assert.deepEqual(plain(L.parseConfig(JSON.stringify({ agentes: [ok, { name: "x" }, null], dev: [] }))), { agentes: [ok], dev: [] });
+});
+
+test("textos", () => {
+  assert.equal(L.dotfilesLabel({ tag: "v4.1.0", ahead: 0 }), "dotfiles v4.1.0");
+  assert.equal(L.dotfilesLabel({ tag: "v4.1.0", ahead: 3 }), "dotfiles v4.1.0 +3");
+  assert.equal(L.formatCount(1557), "1.557");
+  assert.equal(L.formatCount(1234567), "1.234.567");
+  assert.equal(L.formatCount(42), "42");
+  assert.equal(L.formatUptime(5880), "1h 38min");
+  assert.equal(L.formatUptime(59), "menos de 1min");
+  assert.equal(L.formatUptime(2400), "40min");
+  assert.equal(L.formatUptime(7200), "2h");
+  assert.equal(L.formatUptime(187200), "2d 4h");
+  assert.equal(L.formatDisk(410 * 2 ** 30, 906 * 2 ** 30), "410 de 906 GB");
+  for (const f of ["dotfilesLabel", "formatCount", "formatUptime", "formatDisk"]) assert.equal(L[f](null), "");
+  assert.equal(L.formatDisk(0, 0), "");
+});
