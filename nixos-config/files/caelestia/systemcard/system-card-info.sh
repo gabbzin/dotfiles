@@ -19,12 +19,42 @@ export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-# Versão de um comando: a primeira na saída (o java usa o stderr). O limite vale para cada um.
-version() { # arquivo de saída, comando, args...
-  local file="$1" out
+# Roda com limite de 3 s, guardando a saída em <arquivo>.out e .err. Em arquivo, e não em $(...): um
+# processo filho que o comando deixe aberto seguraria a leitura.
+limited() { # arquivo, comando, args...
+  local file="$1"
   shift
-  if out="$(timeout -k 1 3 "$@" < /dev/null 2>&1)"; then
-    grep -oE '[0-9]+(\.[0-9]+)+' <<< "$out" | head -n1 > "$file" || true
+  timeout -k 1 3 "$@" < /dev/null > "$file.out" 2> "$file.err"
+}
+
+timed_out() { [ "$1" = 124 ] || [ "$1" = 137 ]; }
+
+previous() { # argumentos do jq → valor da última coleta
+  jq -r "$@" "$cache/system-card.json" 2> /dev/null || true
+}
+
+# Versão de um comando: a primeira no stdout ou, sem nenhuma lá, no stderr (é o caso do java). Se
+# estourar o limite (CPU cheia), vale a da última coleta.
+version() { # arquivo de saída, comando, args...
+  local file="$1" code=0 stream
+  shift
+  limited "$file" "$@" || code=$?
+  if [ "$code" = 0 ]; then
+    for stream in out err; do
+      [ -s "$file" ] || grep -oE '[0-9]+(\.[0-9]+)+' "$file.$stream" | head -n1 > "$file" || true
+    done
+  elif timed_out "$code"; then
+    previous --arg k "$1" '.tools[$k] // empty' > "$file"
+  fi
+}
+
+packages() { # arquivo de saída
+  local file="$1" code=0
+  limited "$file" fastfetch -c none --logo none -s Packages --format json || code=$?
+  if timed_out "$code"; then
+    previous '.packages // empty' > "$file"
+  else
+    jq '.[0].result.nixSystem // empty' "$file.out" > "$file" 2> /dev/null || true
   fi
 }
 
@@ -42,8 +72,7 @@ for i in "${!tools[@]}"; do
   version "$tmp/$i" "${cmd[@]}" &
 done
 
-(timeout -k 1 3 fastfetch -c none --logo none -s Packages --format json 2> /dev/null |
-  jq '.[0].result.nixSystem // empty' > "$tmp/packages" 2> /dev/null || true) &
+packages "$tmp/packages" &
 wait
 
 for i in "${!names[@]}"; do
@@ -58,8 +87,6 @@ ahead="$(git -C "$dotfiles" rev-list --count origin/main..origin/developer 2> /d
 # Do df, e não do serviço do shell, que soma o /boot e conta o espaço reservado como usado.
 read -r used total < <(df -B1 --output=used,size / 2> /dev/null | tail -n1) || true
 
-mkdir -p "$cache"
-new="$(mktemp "$cache/.system-card.XXXXXX")"
 jq -s --arg generation "$generation" --arg packages "$packages" --arg tag "$tag" --arg ahead "$ahead" \
   --arg used "${used:-}" --arg total "${total:-}" '{
   generation: ($generation | tonumber? // null),
@@ -68,7 +95,11 @@ jq -s --arg generation "$generation" --arg packages "$packages" --arg tag "$tag"
   disk: (($used | tonumber? // null) as $u | ($total | tonumber? // null) as $t
     | if $u and $t then { used: $u, total: $t } else null end),
   tools: (add // {})
-}' "$tmp/tools" > "$new"
-# mktemp + mv: quem lê o cache nunca pega um arquivo pela metade.
-mv "$new" "$cache/system-card.json"
-cat "$cache/system-card.json"
+}' "$tmp/tools" > "$tmp/result"
+
+# mktemp + mv: quem lê o cache nunca pega um arquivo pela metade. Sem cache, o card ainda recebe a saída.
+if mkdir -p "$cache" 2> /dev/null && new="$(mktemp "$cache/.system-card.XXXXXX" 2> /dev/null)"; then
+  cat "$tmp/result" > "$new"
+  mv "$new" "$cache/system-card.json"
+fi
+cat "$tmp/result"

@@ -84,6 +84,30 @@ check "config inválida: sai com 0" 0 "$code"
 check "config inválida: sem ferramentas" '{}' "$(q .tools)"
 check "sem dotfiles, geração, pacotes e disco" '[null,null,null,null]' "$(q '[.dotfiles, .generation, .packages, .disk]')"
 
+# Filho em outra sessão, segurando a saída: o timeout não o alcança.
+fake solto '(setsid sleep 6 &); echo 4.5.6'
+fake aviso 'echo "WARN update 2026.12.1 available" >&2; echo "tool 1.0.5"'
+echo '{ "dev": [ { "command": "solto" }, { "command": "aviso" } ] }' > "$tmp/extra.json"
+start=$(date +%s%N)
+out=$(run "$tmp/extra.json" "$repo")
+ms=$(( ($(date +%s%N) - start) / 1000000 ))
+check "filho solto não segura a coleta (< 3 s)" sim "$([ "$ms" -lt 3000 ] && echo sim || echo "$ms ms")"
+check "filho solto: versão lida" '"4.5.6"' "$(q .tools.solto)"
+check "aviso no stderr não vira versão" '"1.0.5"' "$(q .tools.aviso)"
+
+# Lento desta vez: vale o que estava no cache.
+fake aviso 'sleep 30'
+fake fastfetch 'sleep 30'
+echo '{"packages":1557,"tools":{"aviso":"1.0.5"}}' > "$tmp/cache/caelestia/system-card.json"
+echo '{ "dev": [ { "command": "aviso" } ] }' > "$tmp/lento.json"
+out=$(run "$tmp/lento.json" "$repo")
+check "lento: mantém a versão e os pacotes do cache" '["1.0.5",1557]' "$(q '[.tools.aviso, .packages]')"
+fake fastfetch 'exit 1'
+
+out=$(HOME="$tmp/home" XDG_CACHE_HOME=/proc/nada PATH="$tmp/bin:$PATH" SYSTEM_CARD_PROFILE="$tmp/system" \
+  SYSTEM_CARD_DOTFILES="$repo" bash -euo pipefail "$script" "$tmp/ruim.json" 2> /dev/null); code=$?
+check "cache sem permissão: imprime e sai com 0" '0 "v1.2.0"' "$code $(q .dotfiles.tag)"
+
 out=$(run "$tmp/semarquivo.json" "$repo"); code=$?
 check "config ausente: sai com 0" '0 {}' "$code $(q .tools)"
 

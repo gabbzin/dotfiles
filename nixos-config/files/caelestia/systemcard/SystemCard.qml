@@ -63,6 +63,8 @@ Scope {
         if (!open) {
             screen = Quickshell.screens.find(s => Hypr.monitorFor(s) === Hypr.focusedMonitor) ?? Quickshell.screens[0];
             mood = Logic.initialMood();
+            // O saveItem não avisa se a janela sumir no meio da cópia.
+            surface.capturing = false;
             // Se ainda estiver rodando da última vez, aproveita o resultado.
             collector.running = true;
         }

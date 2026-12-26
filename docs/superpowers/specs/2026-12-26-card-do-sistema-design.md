@@ -102,13 +102,13 @@ opaco do tema (o desfoque do vidro é do Hyprland e não entra na captura) e sem
   `Aquario.qml`, `Vitrine.qml`, `Axolote.qml`, as partes comuns, `logic.js` com testes em Node e
   `icons/`. Copiados no build para `modules/systemcard/` e registrados no `shell.qml` depois do
   `KeybindHelper {}`.
-- **Janela:** monitor com foco, `WlrLayer.Overlay`, teclado exclusivo enquanto aberta. Atalho
+- **Janela:** monitor com foco, `WlrLayer.Overlay`, teclado como no seletor de IDE. Atalho
   `kbSystemCard` no `variables.lua` → `caelestia:systemCard`; IPC `systemCard toggle`; regra de blur
   para `caelestia-systemcard` ao lado das outras.
-- **Medições:** `Cpu`, `Memory`, `Gpu` e `Storage` do Caelestia com `ServiceRef`, que só mede com o
+- **Medições:** `Cpu`, `Memory` e `Gpu` do Caelestia com `ServiceRef`, que só mede com o
   card carregado. O conteúdo fica num `Loader` ativo só enquanto o card está visível.
-- **Dados fixos:** um script `system-card-info` devolve um JSON com geração, pacotes, versão dos
-  dotfiles e versão das ferramentas. As consultas rodam em paralelo, com limite de 3 s cada. O card
+- **Dados fixos:** um script `system-card-info` devolve um JSON com geração, pacotes, disco (do `df`:
+  o serviço do shell soma o `/boot` e o espaço reservado), versão dos dotfiles e versão das ferramentas. As consultas rodam em paralelo, com limite de 3 s cada. O card
   mostra na hora o último resultado, salvo em `~/.cache/caelestia/system-card.json`, e atualiza quando
   o script termina. O script inclui no PATH o `~/.local/bin` e os shims do mise, que o serviço do
   shell não tem.

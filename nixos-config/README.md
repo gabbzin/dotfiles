@@ -123,10 +123,12 @@ assusta quando ela passa de 85%. Peças em `files/caelestia/systemcard/`.
   ficam em `~/.local/state/caelestia/system-card.json`.
 - Agentes e Dev: listas `systemCard` no `home/gab/caelestia.nix`; ícones novos, no README da pasta
   `icons/`. O que tem `command` só aparece se estiver instalado.
-- Versões, geração, pacotes, disco e a tag dos dotfiles vêm do `system-card-info`, que roda ao abrir o card.
-- Testes: `node --test files/caelestia/systemcard/tests/*.test.mjs` e
-  `nix shell nixpkgs#jq -c bash files/caelestia/systemcard/tests/system-card-info.test.sh`. Para ver um
-  layout sem rebuild: `files/caelestia/systemcard/tests/preview.sh Aquario /tmp/card.png`.
+- Versões, geração, pacotes, disco e a tag dos dotfiles vêm do `system-card-info`, que roda ao abrir o
+  card.
+- Testes: `node --test nixos-config/files/caelestia/systemcard/tests/*.test.mjs` e
+  `nix shell nixpkgs#jq -c bash nixos-config/files/caelestia/systemcard/tests/system-card-info.test.sh`.
+  Para ver um layout sem rebuild:
+  `bash nixos-config/files/caelestia/systemcard/tests/preview.sh Aquario /tmp/card.png`.
 
 ## Limpar gerações antigas (só depois de validar a atual)
 ```bash

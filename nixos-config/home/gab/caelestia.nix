@@ -261,7 +261,7 @@ let
     ];
   };
 
-  # Dados lentos do card (versões, geração, pacotes, tag dos dotfiles), em JSON.
+  # Dados lentos do card (versões, geração, pacotes, disco, tag dos dotfiles), em JSON.
   systemCardInfo = pkgs.writeShellApplication {
     name = "system-card-info";
     # Sem o git: ele entraria na frente do git em uso, e o card mostraria a versão errada.
