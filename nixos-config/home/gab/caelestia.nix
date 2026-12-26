@@ -226,6 +226,30 @@ let
       { name = "Neovim"; icon = "nvim"; command = [ "kitty" "nvim" ]; }
     ];
 
+  # Dados lentos do card (versões, geração, pacotes, disco, tag dos dotfiles), em JSON.
+  systemCardInfo = pkgs.writeShellApplication {
+    name = "system-card-info";
+    # Sem o git: ele entraria na frente do git em uso, e o card mostraria a versão errada.
+    runtimeInputs = [ pkgs.coreutils pkgs.fastfetch pkgs.gnugrep pkgs.gnused pkgs.jq ];
+    text = builtins.readFile ../../files/caelestia/systemcard/system-card-info.sh;
+  };
+
+  # Ícones do card: o simple-icons inteiro (CC0), para incluir uma ferramenta só com o nome do arquivo,
+  # e por cima os da pasta icons/ (agentes, do lobe-icons).
+  systemCardIcons = pkgs.runCommand "system-card-icons" {
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/simple-icons/-/simple-icons-16.41.0.tgz";
+      hash = "sha512-29nOUWjDlGmcPn2IOPbYRsvDDPnQgtI3WHv2Fm/BD4eVe8rtdf+h07v4rAEco0B/jx9H3vsFjPbKZzrbzs/xbQ==";
+    };
+  } ''
+    mkdir "$out"
+    tar xzf "$src" --strip-components=2 -C "$out" package/icons
+    cp -f ${../../files/caelestia/systemcard/icons}/*.svg "$out"
+  '';
+
+  # Só o que vai para o shell: mexer nos testes ou nas listas não reconstrói o pacote.
+  systemCardFiles = lib.sourceByRegex ../../files/caelestia/systemcard [ "[A-Za-z]+\\.qml" "logic\\.js" ];
+
   # Cada variante nova parte da base: `nome = lib.recursiveUpdate baseSettings { ... };`
   variants = {
     default = baseSettings;
@@ -610,6 +634,16 @@ in
         import qs.modules.keybindhelper' \
           --replace-fail '    Dock {}' '    Dock {}
             KeybindHelper {}'
+
+        # Card do sistema, nas duas variantes: Super + Y chama caelestia:systemCard.
+        cp -r ${systemCardFiles} modules/systemcard
+        chmod -R u+w modules/systemcard
+        ln -s ${systemCardIcons} modules/systemcard/icons
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.keybindhelper' 'import qs.modules.keybindhelper
+        import qs.modules.systemcard' \
+          --replace-fail '    KeybindHelper {}' '    KeybindHelper {}
+            SystemCard {}'
       '';
     });
 
@@ -626,7 +660,7 @@ in
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
 
-  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen claudeShellHook clawdGifs clawdDemo ];
+  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen claudeShellHook clawdGifs clawdDemo systemCardInfo ];
 
   # O plugin qtengine não chega ao Quickshell, então o Qt cairia no tema hicolor
   # (ícones de notificação quebrados). QS_ICON_THEME força o tema.
@@ -678,6 +712,12 @@ in
   '';
 
   # A cada rebuild, regrava o shell.json a partir da variante ativa (fonte da verdade = Nix).
+  # Listas do card do sistema (Super + Y): link direto para o repo, para o botão de editar valer na hora,
+  # sem rebuild (mesmo motivo do editors.nix).
+  home.activation.caelestiaSystemCard = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ln -sfn "$HOME/dotfiles/nixos-config/files/caelestia/systemcard/itens.json" "$HOME/.config/caelestia/system-card.json"
+  '';
+
   home.activation.caelestiaShellJson = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     state="$HOME/.local/state/caelestia/ui-variant"
     dir="$HOME/.config/caelestia"
