@@ -5,11 +5,18 @@ import Quickshell
 import Quickshell.Wayland
 import Caelestia
 import qs.components.containers
+// Sem uso direto: é o que faz o Quickshell registrar os tipos da pasta.
+import qs.modules.systemcard
 
 ShellRoot {
     id: root
 
     settings.watchFiles: false
+
+    // A fonte do shell, como no shell.qml.
+    FontLoader {
+        source: Quickshell.shellPath("assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf")
+    }
 
     StyledWindow {
         name: "systemcard-preview"
