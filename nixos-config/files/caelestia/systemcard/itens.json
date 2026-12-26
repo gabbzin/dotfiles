@@ -1,0 +1,37 @@
+{
+  "ajuda": [
+    "Salvou, o card atualiza. Uma linha por item; a última de cada lista não leva vírgula.",
+    "icon: nome do ícone em simpleicons.org com .svg (python.svg, redis.svg). Sem icon, aparece a inicial.",
+    "command: com ele, o item só aparece se estiver instalado, e com a versão. Sem ele, aparece sempre.",
+    "args: só se a versão não sair com --version (ex.: go usa version)."
+  ],
+  "agentes": [
+    { "name": "Claude Code", "icon": "claudecode-color.svg", "command": "claude" },
+    { "name": "Codex", "icon": "codex-color.svg", "command": "codex" },
+    { "name": "OpenCode", "icon": "opencode.svg", "command": "opencode" },
+    { "name": "Copilot", "icon": "githubcopilot.svg", "command": "copilot" },
+    { "name": "Antigravity", "icon": "antigravity-color.svg", "command": "agy" },
+    { "name": "Cursor", "icon": "cursor.svg", "command": "cursor" },
+    { "name": "T3 Code", "icon": "com.t3tools.t3code", "command": "t3" }
+  ],
+  "dev": [
+    { "name": "TypeScript", "icon": "typescript.svg" },
+    { "name": "React", "icon": "react.svg" },
+    { "name": "Next.js", "icon": "nextdotjs.svg" },
+    { "name": "NestJS", "icon": "nestjs.svg" },
+    { "name": "Tailwind", "icon": "tailwindcss.svg" },
+    { "name": "Prisma", "icon": "prisma.svg" },
+    { "name": "PostgreSQL", "icon": "postgresql.svg" },
+    { "name": "Node", "icon": "nodedotjs.svg", "command": "node" },
+    { "name": "Bun", "icon": "bun.svg", "command": "bun" },
+    { "name": "Go", "icon": "go.svg", "command": "go", "args": ["version"] },
+    { "name": "Rust", "icon": "rust.svg", "command": "rustc" },
+    { "name": "Java", "icon": "openjdk.svg", "command": "java", "args": ["-version"] },
+    { "name": "Kotlin", "icon": "kotlin.svg" },
+    { "name": "Flutter", "icon": "flutter.svg" },
+    { "name": "Docker", "icon": "docker.svg", "command": "docker" },
+    { "name": "Git", "icon": "git.svg", "command": "git" },
+    { "name": "Neovim", "icon": "neovim.svg", "command": "nvim" },
+    { "name": "Biome", "icon": "biome.svg", "command": "biome" }
+  ]
+}

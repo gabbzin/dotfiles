@@ -42,8 +42,8 @@ ui-primary all|<monitor>|toggle|status   # monitor principal (o outro vira auxil
 - Variantes: `default` é a base e o fallback (vidro translúcido, cantos de 15 px). `nava` parte da base
   com vidro mais leitoso (blur e vibrancy maiores, opacidade 0.80), movimento com uma curva só e
   layouts próprios no shell (`UiVariant.nava`, `TopBar.qml`).
-  As ferramentas do shell (Control Center, Command Bar, dock, seletor de IDE, helper de atalhos)
-  valem para as duas.
+  As ferramentas do shell (Control Center, Command Bar, dock, seletor de IDE, helper de atalhos,
+  card do sistema) valem para as duas.
 - Persistência: a escolha fica em `~/.local/state/caelestia/ui-variant`. O Hyprland lê esse arquivo ao
   carregar (`load_variant()` em `files/hypr/hyprland.lua`), e a ativação do home-manager regrava
   `~/.config/caelestia/shell.json` a partir dele em todo switch e no boot (`caelestiaShellJson` em
@@ -66,6 +66,7 @@ Valem nas duas variantes. Os de tecla estão em `files/hypr/variables.lua` (a `h
 | `SUPER+C` | Control Center: painel de vidro no canto direito (Esc ou clique fora fecha) |
 | `SUPER+I` | Seletor de IDE: VS Code (e os perfis Frontend e Full Stack TS), Zed, Cursor e Neovim |
 | `SUPER+H` | Helper de atalhos: painel no canto inferior direito com os atalhos do Hyprland |
+| `SUPER+Y` | Card do sistema: NixOS, agentes, stack e o axolote (Esc ou clique fora fecha) |
 | `SUPER+N` | Barra lateral de notificações |
 | `SUPER+E` | Gerenciador de arquivos (Nautilus) |
 
@@ -111,6 +112,25 @@ com `node --test nixos-config/files/caelestia/claude/tests/*.test.mjs`) e `clawd
   depois `... event SessionEnd teste "" ""`. Estado atual: `caelestia-shell ipc call claude current`.
 - Mostrar todas as animações: `clawd-demo` (3 s por estado), `clawd-demo 5` ou `clawd-demo --loop`
   (até o Ctrl+C). Começa esquecendo as sessões abertas; as reais voltam no próximo evento.
+
+## Card do sistema
+Um "fastfetch" de vidro (`SUPER+Y`), com o axolote do NixOS 27.05. Ele dorme com a CPU parada e se
+assusta quando ela passa de 85%. Peças em `files/caelestia/systemcard/`.
+
+- Botões no canto: trocar entre os layouts Aquário (a água é a memória livre) e Vitrine, editar as
+  listas, copiar o card como imagem e fechar.
+- Clicar no axolote troca o desenho pelo `~/gifs/axolotl.gif`, se ele existir. A escolha e o layout
+  ficam em `~/.local/state/caelestia/system-card.json`.
+- Agentes e Dev: o botão do lápis abre o `files/caelestia/systemcard/itens.json` no Neovim. Salvar já
+  atualiza o card, sem rebuild (o `~/.config/caelestia/system-card.json` é um link para ele); depois é
+  só commitar. O próprio arquivo explica os campos, e o ícone é um nome do
+  [simpleicons.org](https://simpleicons.org) com `.svg`.
+- Versões, geração, pacotes, disco e a tag dos dotfiles vêm do `system-card-info`, que roda ao abrir o
+  card.
+- Testes: `node --test nixos-config/files/caelestia/systemcard/tests/*.test.mjs` e
+  `nix shell nixpkgs#jq -c bash nixos-config/files/caelestia/systemcard/tests/system-card-info.test.sh`.
+  Para ver um layout sem rebuild:
+  `bash nixos-config/files/caelestia/systemcard/tests/preview.sh Aquario /tmp/card.png`.
 
 ## Limpar gerações antigas (só depois de validar a atual)
 ```bash

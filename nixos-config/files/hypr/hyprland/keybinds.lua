@@ -223,6 +223,7 @@ create_bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser), nil, "Apps: navegador
 create_bind(vars.kbIdePicker, hl.dsp.global("caelestia:idePicker"), nil, "Apps: seletor de IDE")
 create_bind(vars.kbCommandBar, hl.dsp.global("caelestia:commandBar"), nil, "Apps: Command Bar (apps, janelas e arquivos)")
 create_bind(vars.kbKeybindHelper, hl.dsp.global("caelestia:keybindHelper"), nil, "Shell: atalhos (este painel)")
+create_bind(vars.kbSystemCard, hl.dsp.global("caelestia:systemCard"), nil, "Shell: card do sistema")
 create_bind(vars.kbControlCenter, hl.dsp.global("caelestia:controlCenter"), nil, "Shell: Control Center")
 create_bind(vars.kbFileExplorer, hl.dsp.exec_cmd(vars.fileExplorer), nil, "Apps: arquivos")
 create_bind(vars.kbAudioSettings, hl.dsp.exec_cmd(vars.audioSettings), nil, "Apps: controle de áudio")
