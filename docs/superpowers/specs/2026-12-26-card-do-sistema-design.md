@@ -1,4 +1,4 @@
-# Card do sistema (Super + A)
+# Card do sistema (Super + Y)
 
 ## Intenção
 Um card de vidro no centro da tela com as informações do sistema: o papel do fastfetch, mas
@@ -7,7 +7,7 @@ bonito, vivo e com a cara deste setup. O foco é o **NixOS e o axolote** (27.05 
 como o PC está e para mostrar o setup.
 
 ## Metas
-- Abre e fecha com **Super + A**, nas duas variantes (default e nava). Esc e clique fora fecham.
+- Abre e fecha com **Super + Y** (o Y lembra uma brânquia do axolote), nas duas variantes (default e nava). Esc e clique fora fecham.
 - Dois layouts, com troca por um botão: **Aquário** (padrão) e **Vitrine**. Lembra o último usado.
 - Um axolote próprio, animado, que reage ao uso da CPU. Dá para trocar por um GIF.
 - Duas seções separadas: **Agentes** e **Dev**, em ícones, com nome e versão ao passar o mouse.
