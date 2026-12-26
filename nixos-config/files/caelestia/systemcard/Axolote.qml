@@ -12,6 +12,7 @@ Item {
     id: root
 
     property string mood: "normal"
+    // Só para o GIF.
     property bool running: true
     property string gif: ""
 
@@ -39,16 +40,16 @@ Item {
         return (1 - Math.cos((phase + offset) * 2 * Math.PI)) / 2;
     }
 
+    // Avança a animação do desenho `dt` segundos; quem chama é o relógio do layout.
+    function advance(dt: real): void {
+        if (showGif)
+            return;
+        phase += dt / (asleep ? 6.5 : scared ? 0.55 : 3.4);
+        time += dt;
+    }
+
     implicitWidth: 272
     implicitHeight: 216
-
-    FrameAnimation {
-        running: root.running && root.visible && !root.showGif
-        onTriggered: {
-            root.phase += frameTime / (root.asleep ? 6.5 : root.scared ? 0.55 : 3.4);
-            root.time += frameTime;
-        }
-    }
 
     AnimatedImage {
         id: image

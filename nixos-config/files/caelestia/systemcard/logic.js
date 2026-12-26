@@ -66,10 +66,12 @@ function parseConfig(text) {
 function parseInfo(text) {
     const v = parseObject(text);
     const d = v.dotfiles;
+    const k = v.disk;
     return {
         generation: numberOrNull(v.generation),
         packages: numberOrNull(v.packages),
         dotfiles: isObject(d) && typeof d.tag === "string" && d.tag ? { tag: d.tag, ahead: numberOrNull(d.ahead) || 0 } : null,
+        disk: isObject(k) && numberOrNull(k.used) !== null && numberOrNull(k.total) ? { used: k.used, total: k.total } : null,
         tools: isObject(v.tools) ? v.tools : {}
     };
 }
@@ -77,6 +79,16 @@ function parseInfo(text) {
 function parseState(text) {
     const v = parseObject(text);
     return { layout: v.layout === "vitrine" ? "vitrine" : "aquario", pet: v.pet === "gif" ? "gif" : "axolote" };
+}
+
+// Texto do /etc/os-release.
+function parseOsRelease(text) {
+    const field = name => {
+        const m = text.match(new RegExp("^" + name + '="?([^"\\n]*)', "m"));
+        return m ? m[1] : "";
+    };
+    const codename = field("VERSION_CODENAME");
+    return { version: field("VERSION_ID"), codename: codename.charAt(0).toUpperCase() + codename.slice(1) };
 }
 
 // Item com comando só aparece instalado; sem comando (React, Prisma...), sempre.
@@ -108,10 +120,10 @@ function formatUptime(seconds) {
     return parts.filter(p => p[0] > 0).map(p => p[0] + p[1]).join(" ") || "menos de 1min";
 }
 
-// Bytes. O total zerado é disco ainda não lido.
-function formatDisk(used, total) {
-    if (numberOrNull(used) === null || !numberOrNull(total))
+// disk: { used, total } em bytes.
+function formatDisk(disk) {
+    if (!disk || !disk.total)
         return "";
     const gb = b => formatCount(b / Math.pow(2, 30));
-    return gb(used) + " de " + gb(total) + " GB";
+    return gb(disk.used) + " de " + gb(disk.total) + " GB";
 }

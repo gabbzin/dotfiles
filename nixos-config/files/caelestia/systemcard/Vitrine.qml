@@ -11,6 +11,8 @@ CardLayout {
     id: root
 
     implicitWidth: 800
+    onTick: dt => pet.advance(dt)
+
     implicitHeight: Math.max(info.implicitHeight, stageColumn.implicitHeight + 40) + 56
 
     Rectangle {
@@ -34,6 +36,8 @@ CardLayout {
             spacing: 26
 
             Axolote {
+                id: pet
+
                 width: parent.width
                 height: width * 216 / 272
                 mood: root.mood

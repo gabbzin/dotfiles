@@ -14,7 +14,7 @@ CardLayout {
 
     property real radius: Tokens.rounding.extraLarge
 
-    // Relógios da onda, das bolhas e do nado. Um só motor, que para com o card.
+    // Relógios da onda, das bolhas e do nado.
     property real waveClock: 0
     property real bubbleClock: 0
     property real swimClock: 0
@@ -22,13 +22,11 @@ CardLayout {
     implicitWidth: 640
     implicitHeight: tank.height + below.implicitHeight + 50
 
-    FrameAnimation {
-        running: root.running && root.visible
-        onTriggered: {
-            root.waveClock = (root.waveClock + frameTime / 7) % 1;
-            root.bubbleClock += frameTime * (root.mood === "assustado" ? 3.1 : 1);
-            root.swimClock += frameTime / (root.mood === "assustado" ? 1.4 : 6);
-        }
+    onTick: dt => {
+        waveClock = (waveClock + dt / 7) % 1;
+        bubbleClock += dt * (mood === "assustado" ? 3.1 : 1);
+        swimClock += dt / (mood === "assustado" ? 1.4 : 6);
+        pet.advance(dt);
     }
 
     ClipRect {
@@ -96,6 +94,8 @@ CardLayout {
         }
 
         Axolote {
+            id: pet
+
             readonly property real drift: (1 - Math.cos(root.swimClock * 2 * Math.PI)) / 2
 
             x: 34 + 10 * drift

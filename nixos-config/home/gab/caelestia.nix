@@ -226,6 +226,53 @@ let
       { name = "Neovim"; icon = "nvim"; command = [ "kitty" "nvim" ]; }
     ];
 
+  # Card do sistema (Super + Y). `icon`: arquivo de files/caelestia/systemcard/icons (.svg) ou nome no
+  # tema de ícones. Com `command`, o item só aparece se ele estiver instalado, e a versão sai de
+  # `args` (padrão: --version). Sem `command`, aparece sempre, só com o nome.
+  systemCard = {
+    agentes = [
+      { name = "Claude Code"; icon = "claudecode-color.svg"; command = "claude"; }
+      { name = "Codex"; icon = "codex-color.svg"; command = "codex"; }
+      { name = "OpenCode"; icon = "opencode.svg"; command = "opencode"; }
+      { name = "Copilot"; icon = "githubcopilot.svg"; command = "copilot"; }
+      { name = "Antigravity"; icon = "antigravity-color.svg"; command = "agy"; }
+      { name = "Cursor"; icon = "cursor.svg"; command = "cursor"; }
+      { name = "T3 Code"; icon = "com.t3tools.t3code"; command = "t3"; }
+    ];
+    dev = [
+      { name = "TypeScript"; icon = "typescript.svg"; }
+      { name = "React"; icon = "react.svg"; }
+      { name = "Next.js"; icon = "nextdotjs.svg"; }
+      { name = "NestJS"; icon = "nestjs.svg"; }
+      { name = "Tailwind"; icon = "tailwindcss.svg"; }
+      { name = "Prisma"; icon = "prisma.svg"; }
+      { name = "PostgreSQL"; icon = "postgresql.svg"; }
+      { name = "Node"; icon = "nodedotjs.svg"; command = "node"; }
+      { name = "Bun"; icon = "bun.svg"; command = "bun"; }
+      { name = "Go"; icon = "go.svg"; command = "go"; args = [ "version" ]; }
+      { name = "Rust"; icon = "rust.svg"; command = "rustc"; }
+      { name = "Java"; icon = "openjdk.svg"; command = "java"; args = [ "-version" ]; }
+      { name = "Kotlin"; icon = "kotlin.svg"; }
+      { name = "Flutter"; icon = "flutter.svg"; }
+      { name = "Docker"; icon = "docker.svg"; command = "docker"; }
+      { name = "Git"; icon = "git.svg"; command = "git"; }
+      { name = "Neovim"; icon = "neovim.svg"; command = "nvim"; }
+      { name = "Biome"; icon = "biome.svg"; command = "biome"; }
+    ];
+  };
+
+  # Dados lentos do card (versões, geração, pacotes, tag dos dotfiles), em JSON.
+  systemCardInfo = pkgs.writeShellApplication {
+    name = "system-card-info";
+    # Sem o git: ele entraria na frente do git em uso, e o card mostraria a versão errada.
+    runtimeInputs = [ pkgs.coreutils pkgs.fastfetch pkgs.gnugrep pkgs.gnused pkgs.jq ];
+    text = builtins.readFile ../../files/caelestia/systemcard/system-card-info.sh;
+  };
+
+  # Só o que vai para o shell: mexer nos testes não reconstrói o pacote.
+  systemCardFiles = lib.sourceByRegex ../../files/caelestia/systemcard
+    [ "[A-Za-z]+\\.qml" "logic\\.js" "icons" "icons/.*\\.svg" ];
+
   # Cada variante nova parte da base: `nome = lib.recursiveUpdate baseSettings { ... };`
   variants = {
     default = baseSettings;
@@ -610,6 +657,15 @@ in
         import qs.modules.keybindhelper' \
           --replace-fail '    Dock {}' '    Dock {}
             KeybindHelper {}'
+
+        # Card do sistema, nas duas variantes: Super + Y chama caelestia:systemCard.
+        cp -r ${systemCardFiles} modules/systemcard
+        chmod -R u+w modules/systemcard
+        substituteInPlace shell.qml \
+          --replace-fail 'import qs.modules.keybindhelper' 'import qs.modules.keybindhelper
+        import qs.modules.systemcard' \
+          --replace-fail '    KeybindHelper {}' '    KeybindHelper {}
+            SystemCard {}'
       '';
     });
 
@@ -622,11 +678,12 @@ in
     "caelestia/ide-picker.json".text = builtins.toJSON idePicker;
     "caelestia/dock.json".text = builtins.toJSON dock;
     "caelestia/claude.json".text = builtins.toJSON claude;
+    "caelestia/system-card.json".text = builtins.toJSON systemCard;
   } // lib.mapAttrs' (name: settings:
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
 
-  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen claudeShellHook clawdGifs clawdDemo ];
+  home.packages = [ uiVariant uiPrimary keepAwake commandBarOpen claudeShellHook clawdGifs clawdDemo systemCardInfo ];
 
   # O plugin qtengine não chega ao Quickshell, então o Qt cairia no tema hicolor
   # (ícones de notificação quebrados). QS_ICON_THEME força o tema.

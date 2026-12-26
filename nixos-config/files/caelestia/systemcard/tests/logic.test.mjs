@@ -55,15 +55,15 @@ test("visibleItems esconde o que não está instalado e mantém itens sem comand
 });
 
 test("JSON inválido ou incompleto vira vazio", () => {
-  const vazio = { generation: null, packages: null, dotfiles: null, tools: {} };
-  for (const t of ["", "{", "null", "[]", "{}", '{"generation":"x","dotfiles":{},"tools":[]}'])
+  const vazio = { generation: null, packages: null, dotfiles: null, disk: null, tools: {} };
+  for (const t of ["", "{", "null", "[]", "{}", '{"generation":"x","dotfiles":{},"disk":{"used":1},"tools":[]}'])
     assert.deepEqual(plain(L.parseInfo(t)), vazio);
   for (const t of ["", "null", '{"dev":3}']) assert.deepEqual(plain(L.parseConfig(t)), { agentes: [], dev: [] });
   for (const t of ["", "null", '{"layout":"x","pet":1}']) assert.deepEqual(plain(L.parseState(t)), { layout: "aquario", pet: "axolote" });
 });
 
 test("JSON válido passa inteiro", () => {
-  const info = { generation: 145, packages: 1557, dotfiles: { tag: "v4.1.0", ahead: 2 }, tools: { git: "2.55.0" } };
+  const info = { generation: 145, packages: 1557, dotfiles: { tag: "v4.1.0", ahead: 2 }, disk: { used: 4, total: 9 }, tools: { git: "2.55.0" } };
   assert.deepEqual(plain(L.parseInfo(JSON.stringify(info))), info);
   assert.deepEqual(plain(L.parseState('{"layout":"vitrine","pet":"gif"}')), { layout: "vitrine", pet: "gif" });
   // Item sem nome ou sem ícone não tem o que desenhar.
@@ -82,7 +82,12 @@ test("textos", () => {
   assert.equal(L.formatUptime(2400), "40min");
   assert.equal(L.formatUptime(7200), "2h");
   assert.equal(L.formatUptime(187200), "2d 4h");
-  assert.equal(L.formatDisk(410 * 2 ** 30, 906 * 2 ** 30), "410 de 906 GB");
+  assert.equal(L.formatDisk({ used: 410 * 2 ** 30, total: 906 * 2 ** 30 }), "410 de 906 GB");
   for (const f of ["dotfilesLabel", "formatCount", "formatUptime", "formatDisk"]) assert.equal(L[f](null), "");
-  assert.equal(L.formatDisk(0, 0), "");
+  assert.equal(L.formatDisk({ used: 0, total: 0 }), "");
+});
+
+test("parseOsRelease lê a versão e o codinome", () => {
+  assert.deepEqual(plain(L.parseOsRelease('NAME=NixOS\nVERSION="27.05 (Axolotl)"\nVERSION_CODENAME=axolotl\nVERSION_ID="27.05"\n')), { version: "27.05", codename: "Axolotl" });
+  assert.deepEqual(plain(L.parseOsRelease("")), { version: "", codename: "" });
 });

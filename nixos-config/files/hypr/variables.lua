@@ -124,6 +124,7 @@ return {
     kbCommandBar               = "SUPER + SPACE", -- Command Bar (#11): apps, janelas e arquivos
     kbControlCenter            = "SUPER + C", -- Control Center (#10), nas duas variantes
     kbKeybindHelper            = "SUPER + H", -- helper de atalhos (#53): painel no canto com os atalhos
+    kbSystemCard               = "SUPER + Y", -- card do sistema: NixOS, agentes, stack e o axolote
     kbFileExplorer             = "SUPER + E",
     kbAudioSettings            = "CTRL + ALT + V",
 

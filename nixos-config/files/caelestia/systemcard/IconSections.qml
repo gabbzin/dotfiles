@@ -10,7 +10,7 @@ import qs.components
 import qs.components.effects
 import qs.services
 
-Column {
+Item {
     id: root
 
     required property var card
@@ -18,68 +18,97 @@ Column {
 
     // A dica passa por cima do que vier antes e depois no card.
     z: 1
-    spacing: 22
+    implicitHeight: sections.implicitHeight
     visible: card.agentes.length + card.dev.length > 0
 
-    Section {
-        title: "Agentes"
-        visible: root.card.agentes.length > 0
+    Column {
+        id: sections
 
-        Flow {
-            width: parent.width
-            spacing: 10
+        width: parent.width
+        spacing: 22
 
-            Repeater {
-                model: root.card.agentes
+        Section {
+            title: "Agentes"
+            visible: root.card.agentes.length > 0
 
-                StyledRect {
-                    id: agent
+            Flow {
+                width: parent.width
+                spacing: 10
 
-                    required property var modelData
+                Repeater {
+                    model: root.card.agentes
 
-                    implicitWidth: 50
-                    implicitHeight: 50
-                    radius: Tokens.rounding.large
-                    color: Qt.alpha(Colours.palette.m3onSurface, agentIcon.hovered ? 0.14 : 0.08)
+                    StyledRect {
+                        id: agent
+
+                        required property var modelData
+
+                        implicitWidth: 50
+                        implicitHeight: 50
+                        radius: Tokens.rounding.large
+                        color: Qt.alpha(Colours.palette.m3onSurface, agentIcon.hovered ? 0.14 : 0.08)
+
+                        CardIcon {
+                            id: agentIcon
+
+                            anchors.fill: parent
+                            item: agent.modelData
+                            size: 27
+                            tint: Colours.palette.m3onSurface
+                        }
+                    }
+                }
+            }
+        }
+
+        Section {
+            title: "Dev"
+            visible: root.card.dev.length > 0
+
+            Grid {
+                id: grid
+
+                width: parent.width
+                columns: 9
+                columnSpacing: 8
+                rowSpacing: 14
+
+                Repeater {
+                    model: root.card.dev
 
                     CardIcon {
-                        id: agentIcon
+                        required property var modelData
 
-                        anchors.fill: parent
-                        item: agent.modelData
-                        size: 27
-                        tint: Colours.palette.m3onSurface
+                        width: (grid.width - 8 * grid.columnSpacing) / 9
+                        height: 28
+                        item: modelData
+                        size: 25
+                        tint: hovered ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                     }
                 }
             }
         }
     }
 
-    Section {
-        title: "Dev"
-        visible: root.card.dev.length > 0
+    // Fora da Column: ela não desenha quem tem tamanho zero, e a dica não pode ocupar lugar.
+    StyledRect {
+        readonly property point at: root.hovered ? root.hovered.mapToItem(root, root.hovered.width / 2, 0) : Qt.point(0, 0)
 
-        Grid {
-            id: grid
+        visible: root.hovered !== null
+        x: Math.max(0, Math.min(root.width - width, at.x - width / 2))
+        y: at.y - height - 7
+        width: tip.implicitWidth + 20
+        height: tip.implicitHeight + 12
+        radius: Tokens.rounding.small
+        color: Colours.palette.m3inverseSurface
 
-            width: parent.width
-            columns: 9
-            columnSpacing: 8
-            rowSpacing: 14
+        StyledText {
+            id: tip
 
-            Repeater {
-                model: root.card.dev
-
-                CardIcon {
-                    required property var modelData
-
-                    width: (grid.width - 8 * grid.columnSpacing) / 9
-                    height: 28
-                    item: modelData
-                    size: 25
-                    tint: hovered ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-                }
-            }
+            anchors.centerIn: parent
+            text: root.hovered?.item.tip ?? ""
+            color: Colours.palette.m3inverseOnSurface
+            font: Tokens.font.label.small
         }
     }
 
@@ -152,33 +181,6 @@ Column {
             text: icon.item.name.charAt(0)
             color: icon.tint
             font: Tokens.font.title.small
-        }
-    }
-
-    // Fora da coluna (Column ignora quem tem tamanho zero, e a dica não ocupa lugar).
-    Item {
-        width: 0
-        height: 0
-
-        StyledRect {
-            readonly property point at: root.hovered ? root.hovered.mapToItem(parent, root.hovered.width / 2, 0) : Qt.point(0, 0)
-
-            visible: root.hovered !== null
-            x: Math.max(0, Math.min(root.width - width, at.x - width / 2))
-            y: at.y - height - 7
-            width: tip.implicitWidth + 20
-            height: tip.implicitHeight + 12
-            radius: Tokens.rounding.small
-            color: Colours.palette.m3inverseSurface
-
-            StyledText {
-                id: tip
-
-                anchors.centerIn: parent
-                text: root.hovered?.item.tip ?? ""
-                color: Colours.palette.m3inverseOnSurface
-                font: Tokens.font.label.small
-            }
         }
     }
 }

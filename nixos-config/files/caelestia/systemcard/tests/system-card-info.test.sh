@@ -27,6 +27,7 @@ fake node 'echo v24.21.0'
 fake foo 'echo "dev build"'
 fake bar 'echo "erro 1.2.3"; exit 1'
 fake lento 'sleep 30; echo 9.9.9'
+fake df '[ "${*: -1}" = / ] && printf "Usado Tamanho\n%s %s\n" 441649369088 972992733184'
 fake fastfetch 'echo "[{\"type\":\"Packages\",\"result\":{\"all\":3432,\"nixSystem\":1557,\"nixUser\":1863}}]"'
 
 cat > "$tmp/config.json" <<'EOF'
@@ -70,16 +71,18 @@ check "quem trava não segura os outros (< 5 s)" sim "$([ "$ms" -lt 5000 ] && ec
 check "geração" 145 "$(q .generation)"
 check "dotfiles" '{"tag":"v1.2.0","ahead":2}' "$(q .dotfiles)"
 check "pacotes" 1557 "$(q .packages)"
+check "disco da raiz" '{"used":441649369088,"total":972992733184}' "$(q .disk)"
 check "cache igual à saída" "$out" "$(cat "$tmp/cache/caelestia/system-card.json" 2>/dev/null)"
 check "sem temporário sobrando no cache" 1 "$(find "$tmp/cache/caelestia" -type f 2>/dev/null | wc -l)"
 
 echo '{' > "$tmp/ruim.json"
 fake fastfetch 'exit 1'
+fake df 'exit 1'
 rm "$tmp/system"
 out=$(run "$tmp/ruim.json" "$tmp/naoexiste"); code=$?
 check "config inválida: sai com 0" 0 "$code"
 check "config inválida: sem ferramentas" '{}' "$(q .tools)"
-check "sem dotfiles, geração e pacotes" '[null,null,null]' "$(q '[.dotfiles, .generation, .packages]')"
+check "sem dotfiles, geração, pacotes e disco" '[null,null,null,null]' "$(q '[.dotfiles, .generation, .packages, .disk]')"
 
 out=$(run "$tmp/semarquivo.json" "$repo"); code=$?
 check "config ausente: sai com 0" '0 {}' "$code $(q .tools)"

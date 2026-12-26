@@ -3,6 +3,8 @@
 import QtQuick
 
 Item {
+    id: layout
+
     // Textos prontos do logic.js; "" = não mostrar. agentes e dev: [{ name, icon, tip }].
     property var card: ({
             version: "",
@@ -27,6 +29,24 @@ Item {
     property bool running: true
 
     signal petClicked
+    // Avança as animações `dt` segundos.
+    signal tick(dt: real)
+
+    // Um relógio só, a 30 quadros por segundo: os movimentos são lentos, e seguir a taxa do monitor
+    // (FrameAnimation, 100 Hz) triplicava o uso da GPU com o card aberto.
+    Timer {
+        property real last
+
+        running: layout.running && layout.visible
+        repeat: true
+        interval: 33
+        onRunningChanged: last = Date.now()
+        onTriggered: {
+            const now = Date.now();
+            layout.tick(Math.min(0.1, (now - last) / 1000));
+            last = now;
+        }
+    }
 
     function percent(v: real): string {
         return `${Math.round(v * 100)}%`;
