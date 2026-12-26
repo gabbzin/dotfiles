@@ -29,10 +29,6 @@ limited() { # arquivo, comando, args...
 
 timed_out() { [ "$1" = 124 ] || [ "$1" = 137 ]; }
 
-previous() { # argumentos do jq → valor da última coleta
-  jq -r "$@" "$cache/system-card.json" 2> /dev/null || true
-}
-
 # Versão de um comando: a primeira no stdout ou, sem nenhuma lá, no stderr (é o caso do java). Se
 # estourar o limite (CPU cheia), vale a da última coleta.
 version() { # arquivo de saída, comando, args...
@@ -44,7 +40,7 @@ version() { # arquivo de saída, comando, args...
       [ -s "$file" ] || grep -oE '[0-9]+(\.[0-9]+)+' "$file.$stream" | head -n1 > "$file" || true
     done
   elif timed_out "$code"; then
-    previous --arg k "$1" '.tools[$k] // empty' > "$file"
+    jq -r --arg k "$1" '.tools[$k] // empty' "$cache/system-card.json" > "$file" 2> /dev/null || true
   fi
 }
 
@@ -52,7 +48,7 @@ packages() { # arquivo de saída
   local file="$1" code=0
   limited "$file" fastfetch -c none --logo none -s Packages --format json || code=$?
   if timed_out "$code"; then
-    previous '.packages // empty' > "$file"
+    jq '.packages // empty' "$cache/system-card.json" > "$file" 2> /dev/null || true
   else
     jq '.[0].result.nixSystem // empty' "$file.out" > "$file" 2> /dev/null || true
   fi
