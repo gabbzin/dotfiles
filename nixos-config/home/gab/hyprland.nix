@@ -133,6 +133,14 @@
       cursor = { no_warps = true },
     })
 
+    -- Monitor externo Samsung em 100 Hz (o "preferred" dele é 60 Hz).
+    hl.monitor({
+      output   = "desc:Samsung Electric Company LS24D300G",
+      mode     = "1920x1080@100",
+      position = "auto",
+      scale    = 1,
+    })
+
     -- Teclado ABNT2 (o input.lua do Caelestia fixa "us").
     hl.config({
       input = {
