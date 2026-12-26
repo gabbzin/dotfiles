@@ -552,6 +552,31 @@ in
         cp ${../../files/caelestia/claude/logic.js} services/claude/logic.js
         cp ${../../files/caelestia/claude/ClaudePet.qml} components/ClaudePet.qml
 
+        # Ícone das notificações. O iconPath do Quickshell não entende file:// (é como o Claude Desktop
+        # manda o ícone) e desenha um bloco roxo: vira caminho puro. E o Claude Code avisa pelo kitty,
+        # sem se identificar: só o título ("Claude Code · <sessão>") diz que é ele. Ganha o ícone do
+        # Claude e um nome próprio, para não se misturar com o kitty na sidebar.
+        substituteInPlace services/NotifData.qml \
+          --replace-fail 'notif.appIcon = notif.notification.appIcon;' 'notif.appIcon = notif.iconFor(notif.notification);' \
+          --replace-fail 'notif.appName = notif.notification.appName;' 'notif.appName = notif.nameFor(notif.notification);' \
+          --replace-fail '        appIcon = notification.appIcon;' '        appIcon = iconFor(notification);' \
+          --replace-fail '        appName = notification.appName;' '        appName = nameFor(notification);' \
+          --replace-fail '    function updateTimeStr(): void {' '    function isClaudeCode(n: Notification): bool {
+                return n.appName === "kitty" && /^Claude Code( · |$)/.test(n.summary);
+            }
+
+            function iconFor(n: Notification): string {
+                if (isClaudeCode(n))
+                    return "claude-desktop";
+                return n.appIcon.startsWith("file://") ? decodeURIComponent(n.appIcon.slice(7)) : n.appIcon;
+            }
+
+            function nameFor(n: Notification): string {
+                return isClaudeCode(n) ? "Claude Code" : n.appName;
+            }
+
+            function updateTimeStr(): void {'
+
         # Helper de atalhos (#53), nas duas variantes: Super + H chama caelestia:keybindHelper.
         mkdir -p modules/keybindhelper
         cp ${../../files/caelestia/keybindhelper/KeybindHelper.qml} modules/keybindhelper/KeybindHelper.qml
