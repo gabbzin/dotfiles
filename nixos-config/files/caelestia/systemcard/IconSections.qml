@@ -142,7 +142,7 @@ Item {
         property real size
         property color tint
         readonly property bool hovered: hover.hovered
-        // Arquivo desta pasta (.svg) ou nome no tema de ícones do sistema.
+        // Arquivo de icons/ (.svg) ou nome no tema de ícones do sistema.
         readonly property bool bundled: item.icon.endsWith(".svg")
 
         onHoveredChanged: {

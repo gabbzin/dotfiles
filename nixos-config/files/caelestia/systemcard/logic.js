@@ -39,12 +39,12 @@ function nextMood(prev, cpu, now) {
     return { mood: mood, lowSince: lowSince, highSince: highSince };
 }
 
-function parseObject(text) {
+function parseObject(text, fallback) {
     try {
         const v = JSON.parse(text);
-        return isObject(v) ? v : {};
+        return isObject(v) ? v : fallback;
     } catch (e) {
-        return {};
+        return fallback;
     }
 }
 
@@ -56,15 +56,18 @@ function numberOrNull(v) {
     return typeof v === "number" && isFinite(v) ? v : null;
 }
 
+// Listas do itens.json. null = JSON quebrado (alguém editando): quem chama mantém a lista anterior.
 function parseConfig(text) {
-    const v = parseObject(text);
-    const items = list => Array.isArray(list) ? list.filter(i => isObject(i) && i.name && i.icon) : [];
+    const v = parseObject(text, null);
+    if (!v)
+        return null;
+    const items = list => Array.isArray(list) ? list.filter(i => isObject(i) && i.name) : [];
     return { agentes: items(v.agentes), dev: items(v.dev) };
 }
 
 // tools: só os instalados, { comando: versão }; "" = instalado, mas sem versão legível.
 function parseInfo(text) {
-    const v = parseObject(text);
+    const v = parseObject(text, {});
     const d = v.dotfiles;
     const k = v.disk;
     return {
@@ -77,7 +80,7 @@ function parseInfo(text) {
 }
 
 function parseState(text) {
-    const v = parseObject(text);
+    const v = parseObject(text, {});
     return { layout: v.layout === "vitrine" ? "vitrine" : "aquario", pet: v.pet === "gif" ? "gif" : "axolote" };
 }
 
@@ -95,7 +98,7 @@ function parseOsRelease(text) {
 function visibleItems(items, info) {
     return items.filter(i => !i.command || typeof info.tools[i.command] === "string").map(i => {
         const version = i.command ? info.tools[i.command] : "";
-        return { name: i.name, icon: i.icon, tip: version ? i.name + " " + version : i.name };
+        return { name: i.name, icon: i.icon || "", tip: version ? i.name + " " + version : i.name };
     });
 }
 

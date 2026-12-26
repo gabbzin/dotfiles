@@ -1,6 +1,7 @@
 // Testes da lógica do card do sistema. Rodar: node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { loadLogic, plain } from "./load-logic.mjs";
 
 const L = loadLogic();
@@ -58,7 +59,7 @@ test("JSON inválido ou incompleto vira vazio", () => {
   const vazio = { generation: null, packages: null, dotfiles: null, disk: null, tools: {} };
   for (const t of ["", "{", "null", "[]", "{}", '{"generation":"x","dotfiles":{},"disk":{"used":1},"tools":[]}'])
     assert.deepEqual(plain(L.parseInfo(t)), vazio);
-  for (const t of ["", "null", '{"dev":3}']) assert.deepEqual(plain(L.parseConfig(t)), { agentes: [], dev: [] });
+  assert.deepEqual(plain(L.parseConfig('{"dev":3}')), { agentes: [], dev: [] });
   for (const t of ["", "null", '{"layout":"x","pet":1}']) assert.deepEqual(plain(L.parseState(t)), { layout: "aquario", pet: "axolote" });
 });
 
@@ -66,9 +67,10 @@ test("JSON válido passa inteiro", () => {
   const info = { generation: 145, packages: 1557, dotfiles: { tag: "v4.1.0", ahead: 2 }, disk: { used: 4, total: 9 }, tools: { git: "2.55.0" } };
   assert.deepEqual(plain(L.parseInfo(JSON.stringify(info))), info);
   assert.deepEqual(plain(L.parseState('{"layout":"vitrine","pet":"gif"}')), { layout: "vitrine", pet: "gif" });
-  // Item sem nome ou sem ícone não tem o que desenhar.
+  // Sem nome não tem o que mostrar; sem ícone, o card usa a inicial.
   const ok = { name: "Git", icon: "git.svg" };
-  assert.deepEqual(plain(L.parseConfig(JSON.stringify({ agentes: [ok, { name: "x" }, null], dev: [] }))), { agentes: [ok], dev: [] });
+  assert.deepEqual(plain(L.parseConfig(JSON.stringify({ agentes: [ok, { name: "x" }, { icon: "y.svg" }, null], dev: [] }))), { agentes: [ok, { name: "x" }], dev: [] });
+  assert.deepEqual(plain(L.visibleItems([{ name: "x" }], L.parseInfo(""))), [{ name: "x", icon: "", tip: "x" }]);
 });
 
 test("textos", () => {
@@ -90,4 +92,14 @@ test("textos", () => {
 test("parseOsRelease lê a versão e o codinome", () => {
   assert.deepEqual(plain(L.parseOsRelease('NAME=NixOS\nVERSION="27.05 (Axolotl)"\nVERSION_CODENAME=axolotl\nVERSION_ID="27.05"\n')), { version: "27.05", codename: "Axolotl" });
   assert.deepEqual(plain(L.parseOsRelease("")), { version: "", codename: "" });
+});
+
+test("parseConfig devolve null com JSON quebrado, para o card manter a lista anterior", () => {
+  for (const t of ["", "null", "[]", '{"dev": [ {"name": "Git"}, ] }']) assert.equal(L.parseConfig(t), null);
+});
+
+test("itens.json do repo é válido e todo item aparece com nome e ícone", () => {
+  const c = L.parseConfig(readFileSync(new URL("../itens.json", import.meta.url), "utf8"));
+  assert.ok(c.agentes.length > 0 && c.dev.length > 0);
+  for (const i of [...c.agentes, ...c.dev]) assert.ok(i.name && i.icon, JSON.stringify(plain(i)));
 });

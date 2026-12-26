@@ -12,6 +12,7 @@ como o PC está e para mostrar o setup.
 - Um axolote próprio, animado, que reage ao uso da CPU. Dá para trocar por um GIF.
 - Duas seções separadas: **Agentes** e **Dev**, em ícones, com nome e versão ao passar o mouse.
 - Botão que copia o card como imagem.
+- Botão que abre as listas de Agentes e Dev no Neovim. Salvar já atualiza o card, sem rebuild.
 
 ## Não-metas
 - Substituir o fastfetch (continua como está) ou o Clawd (continua na dock e na barra).
@@ -85,7 +86,7 @@ o título, a etiqueta dos dotfiles, Agentes, Dev e o mesmo rodapé. Sem GPU dete
 - **Agentes:** Claude Code, Codex, OpenCode, Copilot, Antigravity, Cursor e T3 Code.
 - **Dev:** TypeScript, React, Next.js, NestJS, Tailwind, Prisma, PostgreSQL, Node, Bun, Go, Rust, Java,
   Kotlin, Flutter, Docker, Git, Neovim e Biome.
-- As duas listas ficam no `caelestia.nix` (nome, ícone e, quando houver, comando).
+- As duas listas ficam no `itens.json` do repo, ligado direto ao `~/.config` (nome, ícone e, quando houver, comando).
 - Item **com comando** só aparece se estiver instalado e mostra a versão. Item **sem comando** (React,
   Prisma...) aparece sempre e mostra só o nome.
 

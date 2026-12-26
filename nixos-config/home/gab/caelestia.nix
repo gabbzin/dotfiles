@@ -226,41 +226,6 @@ let
       { name = "Neovim"; icon = "nvim"; command = [ "kitty" "nvim" ]; }
     ];
 
-  # Card do sistema (Super + Y). `icon`: arquivo de files/caelestia/systemcard/icons (.svg) ou nome no
-  # tema de ícones. Com `command`, o item só aparece se ele estiver instalado, e a versão sai de
-  # `args` (padrão: --version). Sem `command`, aparece sempre, só com o nome.
-  systemCard = {
-    agentes = [
-      { name = "Claude Code"; icon = "claudecode-color.svg"; command = "claude"; }
-      { name = "Codex"; icon = "codex-color.svg"; command = "codex"; }
-      { name = "OpenCode"; icon = "opencode.svg"; command = "opencode"; }
-      { name = "Copilot"; icon = "githubcopilot.svg"; command = "copilot"; }
-      { name = "Antigravity"; icon = "antigravity-color.svg"; command = "agy"; }
-      { name = "Cursor"; icon = "cursor.svg"; command = "cursor"; }
-      { name = "T3 Code"; icon = "com.t3tools.t3code"; command = "t3"; }
-    ];
-    dev = [
-      { name = "TypeScript"; icon = "typescript.svg"; }
-      { name = "React"; icon = "react.svg"; }
-      { name = "Next.js"; icon = "nextdotjs.svg"; }
-      { name = "NestJS"; icon = "nestjs.svg"; }
-      { name = "Tailwind"; icon = "tailwindcss.svg"; }
-      { name = "Prisma"; icon = "prisma.svg"; }
-      { name = "PostgreSQL"; icon = "postgresql.svg"; }
-      { name = "Node"; icon = "nodedotjs.svg"; command = "node"; }
-      { name = "Bun"; icon = "bun.svg"; command = "bun"; }
-      { name = "Go"; icon = "go.svg"; command = "go"; args = [ "version" ]; }
-      { name = "Rust"; icon = "rust.svg"; command = "rustc"; }
-      { name = "Java"; icon = "openjdk.svg"; command = "java"; args = [ "-version" ]; }
-      { name = "Kotlin"; icon = "kotlin.svg"; }
-      { name = "Flutter"; icon = "flutter.svg"; }
-      { name = "Docker"; icon = "docker.svg"; command = "docker"; }
-      { name = "Git"; icon = "git.svg"; command = "git"; }
-      { name = "Neovim"; icon = "neovim.svg"; command = "nvim"; }
-      { name = "Biome"; icon = "biome.svg"; command = "biome"; }
-    ];
-  };
-
   # Dados lentos do card (versões, geração, pacotes, disco, tag dos dotfiles), em JSON.
   systemCardInfo = pkgs.writeShellApplication {
     name = "system-card-info";
@@ -269,9 +234,21 @@ let
     text = builtins.readFile ../../files/caelestia/systemcard/system-card-info.sh;
   };
 
-  # Só o que vai para o shell: mexer nos testes não reconstrói o pacote.
-  systemCardFiles = lib.sourceByRegex ../../files/caelestia/systemcard
-    [ "[A-Za-z]+\\.qml" "logic\\.js" "icons" "icons/.*\\.svg" ];
+  # Ícones do card: o simple-icons inteiro (CC0), para incluir uma ferramenta só com o nome do arquivo,
+  # e por cima os da pasta icons/ (agentes, do lobe-icons).
+  systemCardIcons = pkgs.runCommand "system-card-icons" {
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/simple-icons/-/simple-icons-16.41.0.tgz";
+      hash = "sha512-29nOUWjDlGmcPn2IOPbYRsvDDPnQgtI3WHv2Fm/BD4eVe8rtdf+h07v4rAEco0B/jx9H3vsFjPbKZzrbzs/xbQ==";
+    };
+  } ''
+    mkdir "$out"
+    tar xzf "$src" --strip-components=2 -C "$out" package/icons
+    cp -f ${../../files/caelestia/systemcard/icons}/*.svg "$out"
+  '';
+
+  # Só o que vai para o shell: mexer nos testes ou nas listas não reconstrói o pacote.
+  systemCardFiles = lib.sourceByRegex ../../files/caelestia/systemcard [ "[A-Za-z]+\\.qml" "logic\\.js" ];
 
   # Cada variante nova parte da base: `nome = lib.recursiveUpdate baseSettings { ... };`
   variants = {
@@ -661,6 +638,7 @@ in
         # Card do sistema, nas duas variantes: Super + Y chama caelestia:systemCard.
         cp -r ${systemCardFiles} modules/systemcard
         chmod -R u+w modules/systemcard
+        ln -s ${systemCardIcons} modules/systemcard/icons
         substituteInPlace shell.qml \
           --replace-fail 'import qs.modules.keybindhelper' 'import qs.modules.keybindhelper
         import qs.modules.systemcard' \
@@ -678,7 +656,6 @@ in
     "caelestia/ide-picker.json".text = builtins.toJSON idePicker;
     "caelestia/dock.json".text = builtins.toJSON dock;
     "caelestia/claude.json".text = builtins.toJSON claude;
-    "caelestia/system-card.json".text = builtins.toJSON systemCard;
   } // lib.mapAttrs' (name: settings:
     lib.nameValuePair "caelestia/variants/${name}.json" { text = builtins.toJSON settings; }
   ) variants;
@@ -735,6 +712,12 @@ in
   '';
 
   # A cada rebuild, regrava o shell.json a partir da variante ativa (fonte da verdade = Nix).
+  # Listas do card do sistema (Super + Y): link direto para o repo, para o botão de editar valer na hora,
+  # sem rebuild (mesmo motivo do editors.nix).
+  home.activation.caelestiaSystemCard = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ln -sfn "$HOME/dotfiles/nixos-config/files/caelestia/systemcard/itens.json" "$HOME/.config/caelestia/system-card.json"
+  '';
+
   home.activation.caelestiaShellJson = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     state="$HOME/.local/state/caelestia/ui-variant"
     dir="$HOME/.config/caelestia"

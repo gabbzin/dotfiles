@@ -24,10 +24,15 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{state,cache,config}/caelestia
 cp -r "$bin/share/caelestia-shell" "$tmp/shell"
 chmod -R u+w "$tmp/shell"
+# Os ícones do simple-icons vêm do pacote instalado; os da pasta icons/ entram por cima.
+icons="$bin/share/caelestia-shell/modules/systemcard/icons"
 rm -rf "$tmp/shell/modules/systemcard"
 mkdir -p "$tmp/shell/modules/systemcard"
 cp "$here"/../*.qml "$here"/../*.js "$tmp/shell/modules/systemcard/" 2> /dev/null || true
-[ ! -d "$here/../icons" ] || cp -r "$here/../icons" "$tmp/shell/modules/systemcard/"
+mkdir "$tmp/shell/modules/systemcard/icons"
+[ ! -d "$icons" ] || cp "$icons"/*.svg "$tmp/shell/modules/systemcard/icons/"
+chmod -R u+w "$tmp/shell/modules/systemcard/icons"
+cp "$here"/../icons/*.svg "$tmp/shell/modules/systemcard/icons/"
 cp "$here/Preview.qml" "$tmp/shell/shell.qml"
 # Só as cores e a aparência do shell em uso.
 cp "$real_state/scheme.json" "$tmp/state/caelestia/" 2> /dev/null || true

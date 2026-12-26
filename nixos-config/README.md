@@ -117,12 +117,14 @@ com `node --test nixos-config/files/caelestia/claude/tests/*.test.mjs`) e `clawd
 Um "fastfetch" de vidro (`SUPER+Y`), com o axolote do NixOS 27.05. Ele dorme com a CPU parada e se
 assusta quando ela passa de 85%. Peças em `files/caelestia/systemcard/`.
 
-- Botões no canto: trocar entre os layouts Aquário (a água é a memória livre) e Vitrine, copiar o card
-  como imagem e fechar.
+- Botões no canto: trocar entre os layouts Aquário (a água é a memória livre) e Vitrine, editar as
+  listas, copiar o card como imagem e fechar.
 - Clicar no axolote troca o desenho pelo `~/gifs/axolotl.gif`, se ele existir. A escolha e o layout
   ficam em `~/.local/state/caelestia/system-card.json`.
-- Agentes e Dev: listas `systemCard` no `home/gab/caelestia.nix`; ícones novos, no README da pasta
-  `icons/`. O que tem `command` só aparece se estiver instalado.
+- Agentes e Dev: o botão do lápis abre o `files/caelestia/systemcard/itens.json` no Neovim. Salvar já
+  atualiza o card, sem rebuild (o `~/.config/caelestia/system-card.json` é um link para ele); depois é
+  só commitar. O próprio arquivo explica os campos, e o ícone é um nome do
+  [simpleicons.org](https://simpleicons.org) com `.svg`.
 - Versões, geração, pacotes, disco e a tag dos dotfiles vêm do `system-card-info`, que roda ao abrir o
   card.
 - Testes: `node --test nixos-config/files/caelestia/systemcard/tests/*.test.mjs` e

@@ -7,7 +7,8 @@
 //
 // Dados lentos (versões, geração, pacotes, disco) vêm do script system-card-info: o card abre com o último
 // resultado e atualiza quando ele termina. O resto vem dos serviços do shell, que só medem com o card
-// aberto. As listas de Agentes e Dev estão em ~/.config/caelestia/system-card.json (caelestia.nix).
+// aberto. As listas de Agentes e Dev estão em ~/.config/caelestia/system-card.json, que é um link para
+// o itens.json do repo: o botão de editar abre no Neovim, e salvar já atualiza o card.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -33,12 +34,15 @@ Scope {
     property bool open: false
     property ShellScreen screen: Quickshell.screens[0]
 
-    property var config: Logic.parseConfig("")
+    property var config: ({ agentes: [], dev: [] })
+    // Com a lista quebrada, o script não acharia nenhum comando e os ícones sumiriam.
+    property bool configBroken
     property var info: Logic.parseInfo("")
     property var prefs: Logic.parseState("")
     property var mood: Logic.initialMood()
     property real uptime: NaN
 
+    readonly property string configPath: `${Paths.config}/system-card.json`
     readonly property string gifPath: `${Paths.home}/gifs/axolotl.gif`
     readonly property var os: Logic.parseOsRelease(osRelease.text())
     readonly property bool hasGpu: Gpu.type !== GpuType.None && !Gpu.detecting
@@ -66,9 +70,29 @@ Scope {
             // O saveItem não avisa se a janela sumir no meio da cópia.
             surface.capturing = false;
             // Se ainda estiver rodando da última vez, aproveita o resultado.
-            collector.running = true;
+            if (!configBroken)
+                collector.running = true;
         }
         open = !open;
+    }
+
+    function setConfig(text: string): void {
+        const next = Logic.parseConfig(text);
+        configBroken = !next;
+        if (!next) {
+            notify("Lista do card do sistema com erro: confira as vírgulas e as aspas", "dialog-error");
+            return;
+        }
+        config = next;
+        // Item novo pode ter um comando que ainda não foi consultado.
+        if (open)
+            collector.running = true;
+    }
+
+    // Fecha antes, para a janela do editor receber o foco. Abre o arquivo do repo, e não o link.
+    function edit(): void {
+        open = false;
+        Quickshell.execDetached(["sh", "-c", 'exec kitty nvim "$(readlink -f "$1")"', "sh", configPath]);
     }
 
     function setInfo(text: string): void {
@@ -124,11 +148,21 @@ Scope {
     }
 
     FileView {
-        path: `${Paths.config}/system-card.json`
+        id: configFile
+
+        path: root.configPath
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.config = Logic.parseConfig(text())
+        // O editor salva em mais de um passo: espera terminar para não ler o arquivo pela metade.
+        onFileChanged: configDelay.restart()
+        onLoaded: root.setConfig(text())
+    }
+
+    Timer {
+        id: configDelay
+
+        interval: 200
+        onTriggered: configFile.reload()
     }
 
     FileView {
@@ -157,7 +191,7 @@ Scope {
     Process {
         id: collector
 
-        command: ["system-card-info", `${Paths.config}/system-card.json`]
+        command: ["system-card-info", root.configPath]
         stdout: StdioCollector {
             onStreamFinished: root.setInfo(text)
         }
@@ -325,6 +359,11 @@ Scope {
                 CornerButton {
                     icon: "swap_horiz"
                     onClicked: surface.swapping = true
+                }
+
+                CornerButton {
+                    icon: "edit"
+                    onClicked: root.edit()
                 }
 
                 CornerButton {
