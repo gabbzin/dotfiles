@@ -438,6 +438,30 @@ let
     '';
   };
 
+  # Rebloqueio: quem desenha a tela de bloqueio é o shell. Se ele reinicia com a sessão bloqueada
+  # (rebuild, crash), o Hyprland continua travado, mas o shell novo sobe sem a tela de senha.
+  # Aqui o shell novo reassume o bloqueio (exige misc.allow_session_lock_restore). Só bloqueia,
+  # nunca desbloqueia. Com a sessão livre, não faz nada.
+  caelestiaRelock = pkgs.writeShellApplication {
+    name = "caelestia-relock";
+    runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.hyprland config.programs.caelestia.package ];
+    text = ''
+      session_locked() { timeout 2 hyprctl locked -j 2>/dev/null | jq -e '.locked' >/dev/null 2>&1; }
+      ipc() { timeout 2 caelestia-shell ipc call lock "$@" 2>/dev/null; }
+
+      # O IPC só responde depois que o QML carrega, por isso as tentativas. O limite fica bem abaixo
+      # dos 90 s de início do systemd: se estourasse, ele derrubaria o shell.
+      while [ "$SECONDS" -lt 20 ]; do
+        session_locked || exit 0
+        ipc lock >/dev/null || true
+        if [ "$(ipc isLocked || true)" = true ]; then exit 0; fi
+        sleep 0.5
+      done
+      echo "sessão bloqueada, mas o shell não reassumiu a tela de bloqueio" >&2
+      exit 1
+    '';
+  };
+
   # "Abrir com" da Command Bar (#11): abre um caminho com o .desktop escolhido (gio launch).
   commandBarOpen = pkgs.writeShellApplication {
     name = "command-bar-open";
@@ -552,6 +576,31 @@ in
         cp ${../../files/caelestia/claude/logic.js} services/claude/logic.js
         cp ${../../files/caelestia/claude/ClaudePet.qml} components/ClaudePet.qml
 
+        # Ícone das notificações. O iconPath do Quickshell não entende file:// (é como o Claude Desktop
+        # manda o ícone) e desenha um bloco roxo: vira caminho puro. E o Claude Code avisa pelo kitty,
+        # sem se identificar: só o título ("Claude Code · <sessão>") diz que é ele. Ganha o ícone do
+        # Claude e um nome próprio, para não se misturar com o kitty na sidebar.
+        substituteInPlace services/NotifData.qml \
+          --replace-fail 'notif.appIcon = notif.notification.appIcon;' 'notif.appIcon = notif.iconFor(notif.notification);' \
+          --replace-fail 'notif.appName = notif.notification.appName;' 'notif.appName = notif.nameFor(notif.notification);' \
+          --replace-fail '        appIcon = notification.appIcon;' '        appIcon = iconFor(notification);' \
+          --replace-fail '        appName = notification.appName;' '        appName = nameFor(notification);' \
+          --replace-fail '    function updateTimeStr(): void {' '    function isClaudeCode(n: Notification): bool {
+                return n.appName === "kitty" && /^Claude Code( · |$)/.test(n.summary);
+            }
+
+            function iconFor(n: Notification): string {
+                if (isClaudeCode(n))
+                    return "claude-desktop";
+                return n.appIcon.startsWith("file://") ? decodeURIComponent(n.appIcon.slice(7)) : n.appIcon;
+            }
+
+            function nameFor(n: Notification): string {
+                return isClaudeCode(n) ? "Claude Code" : n.appName;
+            }
+
+            function updateTimeStr(): void {'
+
         # Helper de atalhos (#53), nas duas variantes: Super + H chama caelestia:keybindHelper.
         mkdir -p modules/keybindhelper
         cp ${../../files/caelestia/keybindhelper/KeybindHelper.qml} modules/keybindhelper/KeybindHelper.qml
@@ -582,6 +631,10 @@ in
   # O plugin qtengine não chega ao Quickshell, então o Qt cairia no tema hicolor
   # (ícones de notificação quebrados). QS_ICON_THEME força o tema.
   systemd.user.services.caelestia.Service.Environment = [ "QS_ICON_THEME=Papirus-Dark" ];
+
+  # Reassume a tela de bloqueio se o shell reiniciar com a sessão bloqueada (ver caelestiaRelock).
+  # O "-" evita que uma falha aqui derrube o shell.
+  systemd.user.services.caelestia.Service.ExecStartPost = [ "-${caelestiaRelock}/bin/caelestia-relock" ];
 
   # Mantém a barra viva mesmo se o monitor principal sumir (ver uiPrimaryWatch).
   systemd.user.services.ui-primary-watch = {
