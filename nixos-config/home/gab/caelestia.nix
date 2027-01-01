@@ -492,6 +492,20 @@ let
     runtimeInputs = [ pkgs.glib ];
     text = builtins.readFile ../../files/caelestia/commandbar/command-bar-open.sh;
   };
+
+  # Animações do shell no ritmo do monitor mais rápido, e não no da tela do notebook: o porquê está
+  # no .cpp. Carregada só pelo wrapper do shell (postInstall do package, abaixo).
+  fastestScreenRate = pkgs.runCommandCC "caelestia-fastest-screen-rate"
+    {
+      nativeBuildInputs = [ pkgs.pkg-config ];
+      buildInputs = [ pkgs.qt6.qtbase ];
+      dontWrapQtApps = true;
+    }
+    ''
+      mkdir -p $out/lib
+      $CXX -std=c++20 -O2 -Wall -shared -fPIC ${../../files/caelestia/fastest-screen-rate.cpp} \
+        -o $out/lib/libfastest-screen-rate.so $(pkg-config --cflags --libs Qt6Gui)
+    '';
 in
 {
   imports = [ caelestia-shell.homeManagerModules.default ];
@@ -644,6 +658,11 @@ in
         import qs.modules.systemcard' \
           --replace-fail '    KeybindHelper {}' '    KeybindHelper {}
             SystemCard {}'
+      '';
+
+      postInstall = (old.postInstall or "") + ''
+        wrapProgram $out/bin/caelestia-shell \
+          --set LD_PRELOAD ${fastestScreenRate}/lib/libfastest-screen-rate.so
       '';
     });
 
