@@ -68,14 +68,18 @@ in
     wireplumber.enable = true;
   };
 
-  # Bluetooth: sempre ligado no boot. Já tentamos um bluetooth-power-off.service
-  # (bluetoothctl power off no boot), mas o chip RTL8852BU tem um bug conhecido:
-  # desligar o controlador via software derruba o rádio do barramento USB
-  # (~20s depois), e aí o toggle da barra não recupera o adaptador. Em idle, sem
-  # nada conectado, o rádio entra em modo de baixo consumo por conta própria.
+  # Bluetooth: nasce desligado; liga pelo toggle da barra ou do Control Center.
+  # Duas armadilhas daqui:
+  #   * Com powerOnBoot = false, o plugin KillSwitch do Blueman via o adaptador desligado e
+  #     bloqueava o rádio no rfkill, e aí o toggle não ligava mais. Ele fica desativado no
+  #     home/gab/hyprland.nix (dconf do blueman).
+  #   * O chip RTL8852BU é instável: caía do barramento USB depois de desligado por software. A
+  #     última queda no journal é de 17/11/2026 (de 24/11 a 01/01, 38 desligamentos sem nenhuma),
+  #     mas em dezembro ainda houve falhas soltas (tx timeout, "download fw command failed").
+  #     Se o toggle não ligar: `journalctl -b _TRANSPORT=kernel | grep -E "usb 1-4|hci0"`.
   hardware.bluetooth = {
     enable = true;
-    powerOnBoot = true;
+    powerOnBoot = false;
   };
   services.blueman.enable = true;
   nixpkgs.overlays = [
