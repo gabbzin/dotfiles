@@ -10,6 +10,11 @@
     recursive = true;
   };
 
+  # O blueman-applet (autostart no hypr-user.lua, abaixo) bloqueia o rádio no rfkill quando acha o
+  # adaptador desligado, e o toggle da barra não desfaz isso. Sem o KillSwitch, o Bluetooth nasce
+  # desligado (powerOnBoot = false no modules/system/hardware.nix) e liga normal pelo toggle.
+  dconf.settings."org/blueman/general".plugin-list = [ "!KillSwitch" ];
+
   # layout-mode [scrolling|dwindle|toggle|status] (#15): troca o layout das janelas sem rebuild.
   # Grava a escolha em ~/.local/state/caelestia/layout (o general.lua lê no boot e em todo reload)
   # e aplica na hora. O tile "Colunas" do Control Center (Nava) chama este script.
