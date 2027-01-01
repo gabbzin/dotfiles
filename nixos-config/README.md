@@ -84,6 +84,12 @@ temporária, reaplicar as edições, e `diff -u --label a/<f> --label b/<f> orig
 arquivo a arquivo. Testar sem rebuild rodando uma cópia do shell com
 `quickshell -p <pasta>` (parar o serviço `caelestia` antes e religar depois).
 
+## Animações a 100 Hz
+O Qt anima todas as janelas do shell no ritmo da tela primária (a do notebook, 60 Hz), mesmo no
+monitor externo. `files/caelestia/fastest-screen-rate.cpp`, carregada só no wrapper do shell, faz
+valer o monitor mais rápido. A taxa é lida quando o shell sobe: se o monitor de 100 Hz for ligado
+depois, `systemctl --user restart caelestia`.
+
 ## Now Bar (música na barra)
 Com um player aberto, aparece uma pílula ao lado do nome do app, na cor da capa; o clique abre o
 card com progresso e controles. Tocando, as ondas atravessam a barra. No Control Center (`Super + C`)
