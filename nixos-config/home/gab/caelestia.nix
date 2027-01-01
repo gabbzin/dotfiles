@@ -523,7 +523,7 @@ in
     enable = true;
     cli.enable = true;
 
-    # Patch versionado: % da bateria no lugar do ícone (sem chave upstream).
+    # Patch versionado: barra do topo e % ao lado do ícone da bateria (sem chave upstream).
     package = caelestia-shell.packages.${pkgs.stdenv.hostPlatform.system}.with-cli.overrideAttrs (old: {
       # Barra no topo (todas as variantes): diff nos arquivos do upstream (BarWrapper, ContentWindow,
       # Exclusions, Interactions, Panels, Regions). Se o upstream mexer neles, o build falha
@@ -535,6 +535,11 @@ in
         cp ${../../files/caelestia/UiVariant.qml} services/UiVariant.qml
         cp ${../../files/caelestia/TopBar.qml} modules/bar/TopBar.qml
         cp ${../../files/caelestia/TopWorkspaces.qml} modules/bar/components/TopWorkspaces.qml
+        cp ${../../files/caelestia/BarPill.qml} modules/bar/components/BarPill.qml
+
+        # Logo na cor do texto, como o resto da barra (o upstream usa a terciária).
+        substituteInPlace modules/bar/components/OsIcon.qml \
+          --replace-fail "Colours.palette.m3tertiary" "Colours.palette.m3onSurface"
 
         cp ${../../files/caelestia/BatteryStatus.qml} modules/bar/components/status/BatteryStatus.qml
 
