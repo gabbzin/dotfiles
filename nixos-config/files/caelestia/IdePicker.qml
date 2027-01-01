@@ -32,6 +32,9 @@ Scope {
     function toggle(): void {
         if (!open) {
             screen = Quickshell.screens.find(s => Hypr.monitorFor(s) === Hypr.focusedMonitor) ?? Quickshell.screens[0];
+            // Se o monitor da janela sumiu (hibernação, cabo), o Quickshell a fechou e o `visible: true`
+            // constante não a traz de volta: remapeia aqui.
+            win.visible = true;
             current = 0;
         }
         open = !open;
