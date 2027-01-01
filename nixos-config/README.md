@@ -76,7 +76,7 @@ Valem nas duas variantes. Os de tecla estão em `files/hypr/variables.lua` (a `h
 ## Barra no topo (patch no Caelestia)
 O shell só tem barra lateral; a barra horizontal, que a substitui, vem de `files/caelestia/`:
 `topbar.patch` (BarWrapper, ContentWindow, Interactions, Regions, Panels, Exclusions,
-ClipWrapper) + `TopBar.qml`, `TopWorkspaces.qml`, `UiVariant.qml`. Valem para todas as
+ClipWrapper) + `TopBar.qml`, `TopWorkspaces.qml`, `BarPill.qml`, `UiVariant.qml`. Valem para todas as
 variantes.
 
 Regerar o patch contra um `caelestia-shell` novo: copiar o fonte do input para uma pasta

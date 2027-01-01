@@ -1,6 +1,7 @@
 // DIVERGÊNCIA NixOS (arquivo novo, copiado para modules/bar/components/ no build).
 // Workspaces horizontais para a barra do topo (todas as variantes). Mesma seleção de
-// workspaces do Workspaces.qml original, mas como "pílulas": a ativa fica alongada.
+// workspaces do Workspaces.qml original, mas como "pílulas": a ativa fica alongada,
+// a ocupada cheia e a vazia só com contorno.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -11,7 +12,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 
-StyledRect {
+BarPill {
     id: root
 
     required property ShellScreen screen
@@ -45,11 +46,7 @@ StyledRect {
         return (ws?.toplevels.values.length ?? 0) > 0;
     }
 
-    color: Colours.tPalette.m3surfaceContainer
-    radius: Tokens.rounding.full
-
     implicitWidth: row.implicitWidth + Tokens.padding.medium * 2
-    implicitHeight: Math.round(Tokens.sizes.bar.innerWidth * 0.7)
 
     Row {
         id: row
@@ -71,7 +68,9 @@ StyledRect {
                 height: Tokens.sizes.bar.innerWidth * 0.3
                 radius: height / 2
                 anchors.verticalCenter: parent.verticalCenter
-                color: active ? Colours.palette.m3primary : root.occupied(modelData) ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outlineVariant
+                color: active ? Colours.palette.m3primary : root.occupied(modelData) ? Colours.palette.m3onSurfaceVariant : "transparent"
+                border.width: active || root.occupied(modelData) ? 0 : 1.5
+                border.color: Qt.alpha(Colours.palette.m3onSurfaceVariant, 0.6)
 
                 Behavior on width {
                     Anim {}

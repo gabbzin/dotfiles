@@ -31,7 +31,8 @@ Item {
     required property bool fullscreen
 
     readonly property bool nava: UiVariant.nava
-    readonly property color statusColour: Colours.palette.m3secondary
+    // Texto e ícones neutros; a cor primária fica só no que está ativo.
+    readonly property color statusColour: Colours.palette.m3onSurface
 
     readonly property string windowTitle: {
         const title = Hypr.activeToplevel?.title;
@@ -136,7 +137,6 @@ Item {
             Layout.maximumWidth: root.nava ? Math.min(Math.ceil(implicitWidth), Math.max(0, centerWorkspaces.x - parent.x - x - Tokens.spacing.large - (nowPill.visible ? nowPill.implicitWidth + Tokens.spacing.large : 0))) : Math.ceil(implicitWidth)
             Layout.alignment: Qt.AlignVCenter
             text: root.windowTitle
-            color: Colours.palette.m3primary
             elide: Text.ElideRight
             animate: true
 
@@ -206,96 +206,101 @@ Item {
         }
 
         // Ícones de status (mesma lista configurável do Config.bar.statusIcons)
-        RowLayout {
-            id: statusRow
-
+        BarPill {
             Layout.alignment: Qt.AlignVCenter
-            spacing: Tokens.spacing.medium
+            implicitWidth: statusRow.implicitWidth + Tokens.padding.medium * 2
 
-            Repeater {
-                model: ScriptModel {
-                    values: root.Config.bar.statusIcons.values.filter(e => e.enabled)
-                }
+            RowLayout {
+                id: statusRow
 
-                DelegateChooser {
-                    role: "id"
+                anchors.centerIn: parent
+                spacing: Tokens.spacing.medium
 
-                    DelegateChoice {
-                        roleValue: "audio"
-                        delegate: EntryWrapper {
-                            MaterialIcon {
-                                animate: true
-                                text: Icons.getVolumeIcon(Audio.volume, Audio.muted)
-                                color: root.statusColour
-                                fontStyle: Tokens.font.icon.medium
-                                fill: 1
-                            }
-                        }
+                Repeater {
+                    model: ScriptModel {
+                        values: root.Config.bar.statusIcons.values.filter(e => e.enabled)
                     }
-                    DelegateChoice {
-                        roleValue: "microphone"
-                        delegate: EntryWrapper {
-                            name: "audio" // o microfone abre o popout de áudio
 
-                            MaterialIcon {
-                                animate: true
-                                text: Icons.getMicVolumeIcon(Audio.sourceVolume, Audio.sourceMuted)
-                                color: root.statusColour
-                                fontStyle: Tokens.font.icon.medium
-                                fill: 1
-                            }
-                        }
-                    }
-                    DelegateChoice {
-                        roleValue: "kbLayout"
-                        delegate: EntryWrapper {
-                            StyledText {
-                                animate: true
-                                text: Hypr.kbLayout
-                                color: root.statusColour
-                                font: Tokens.font.mono.medium
-                            }
-                        }
-                    }
-                    DelegateChoice {
-                        roleValue: "idleInhibitor"
-                        delegate: EntryWrapper {
-                            KeepAwakeStatus {
-                                colour: root.statusColour
-                            }
-                        }
-                    }
-                    DelegateChoice {
-                        roleValue: "network"
-                        delegate: EntryWrapper {
-                            MaterialIcon {
-                                animate: true
-                                text: Nmcli.activeEthernet ? "cable" : Nmcli.active ? Icons.getNetworkIcon(Nmcli.active.strength ?? 0) : "wifi_off"
-                                color: root.statusColour
-                            }
-                        }
-                    }
-                    DelegateChoice {
-                        roleValue: "bluetooth"
-                        delegate: EntryWrapper {
-                            MaterialIcon {
-                                animate: true
-                                text: {
-                                    if (!Bluetooth.defaultAdapter?.enabled) // qmllint disable unresolved-type
-                                        return "bluetooth_disabled";
-                                    if (Bluetooth.devices.values.some(d => d.connected)) // qmllint disable unresolved-type
-                                        return "bluetooth_connected";
-                                    return "bluetooth";
+                    DelegateChooser {
+                        role: "id"
+
+                        DelegateChoice {
+                            roleValue: "audio"
+                            delegate: EntryWrapper {
+                                MaterialIcon {
+                                    animate: true
+                                    text: Icons.getVolumeIcon(Audio.volume, Audio.muted)
+                                    color: root.statusColour
+                                    fontStyle: Tokens.font.icon.medium
+                                    fill: 1
                                 }
-                                color: root.statusColour
                             }
                         }
-                    }
-                    DelegateChoice {
-                        roleValue: "battery"
-                        delegate: EntryWrapper {
-                            BatteryStatus {
-                                colour: root.statusColour
+                        DelegateChoice {
+                            roleValue: "microphone"
+                            delegate: EntryWrapper {
+                                name: "audio" // o microfone abre o popout de áudio
+
+                                MaterialIcon {
+                                    animate: true
+                                    text: Icons.getMicVolumeIcon(Audio.sourceVolume, Audio.sourceMuted)
+                                    color: root.statusColour
+                                    fontStyle: Tokens.font.icon.medium
+                                    fill: 1
+                                }
+                            }
+                        }
+                        DelegateChoice {
+                            roleValue: "kbLayout"
+                            delegate: EntryWrapper {
+                                StyledText {
+                                    animate: true
+                                    text: Hypr.kbLayout
+                                    color: root.statusColour
+                                    font: Tokens.font.mono.medium
+                                }
+                            }
+                        }
+                        DelegateChoice {
+                            roleValue: "idleInhibitor"
+                            delegate: EntryWrapper {
+                                KeepAwakeStatus {
+                                    colour: root.statusColour
+                                }
+                            }
+                        }
+                        DelegateChoice {
+                            roleValue: "network"
+                            delegate: EntryWrapper {
+                                MaterialIcon {
+                                    animate: true
+                                    text: Nmcli.activeEthernet ? "cable" : Nmcli.active ? Icons.getNetworkIcon(Nmcli.active.strength ?? 0) : "wifi_off"
+                                    color: root.statusColour
+                                }
+                            }
+                        }
+                        DelegateChoice {
+                            roleValue: "bluetooth"
+                            delegate: EntryWrapper {
+                                MaterialIcon {
+                                    animate: true
+                                    text: {
+                                        if (!Bluetooth.defaultAdapter?.enabled) // qmllint disable unresolved-type
+                                            return "bluetooth_disabled";
+                                        if (Bluetooth.devices.values.some(d => d.connected)) // qmllint disable unresolved-type
+                                            return "bluetooth_connected";
+                                        return "bluetooth";
+                                    }
+                                    color: root.statusColour
+                                }
+                            }
+                        }
+                        DelegateChoice {
+                            roleValue: "battery"
+                            delegate: EntryWrapper {
+                                BatteryStatus {
+                                    colour: root.statusColour
+                                }
                             }
                         }
                     }
@@ -303,12 +308,24 @@ Item {
             }
         }
 
-        // Relógio horizontal: "sex 31  22:41"
-        StyledText {
+        // Relógio horizontal: "sex 31  22:41", com a hora em destaque.
+        Row {
             Layout.alignment: Qt.AlignVCenter
-            text: (Config.bar.clock.showDate ? Time.format("ddd d") + "  " : "") + Time.hourStr + ":" + Time.minuteStr + (Config.bar.clock.showSeconds ? ":" + Time.format("ss") : "")
-            color: Colours.palette.m3tertiary
-            font: Tokens.font.body.builders.small.scale(1.1).build()
+            spacing: Tokens.spacing.small
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Config.bar.clock.showDate
+                text: Time.format("ddd d")
+                color: Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.body.builders.small.scale(1.1).build()
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Time.hourStr + ":" + Time.minuteStr + (Config.bar.clock.showSeconds ? ":" + Time.format("ss") : "")
+                font: Tokens.font.body.builders.small.scale(1.1).weight(Font.DemiBold).build()
+            }
         }
 
         Power {
