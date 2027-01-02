@@ -104,6 +104,12 @@ in
   services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
   systemd.sleep.settings.Sleep.HibernateDelaySec = "30min";
 
+  # Desliga o watchdog do logind (padrão: 3 min). Em 02/01/2027, na volta de 2h35 de suspensão,
+  # o systemd o matou por "Watchdog timeout". Com o logind reiniciado, o SDDM abriu outro login
+  # na tty1 por cima da sessão viva (tty2), e cada senha aceita caía no login de novo.
+  # Custo: se o logind travar de verdade, o systemd não o reinicia sozinho.
+  systemd.services.systemd-logind.serviceConfig.WatchdogSec = 0;
+
   # Hibernação grava a RAM na partição de swap (~8,8 GiB; o kernel comprime e
   # enxuga a imagem pra caber). O swapfile de 16 GiB exigiria resume_offset.
   boot.resumeDevice = "/dev/disk/by-uuid/03509078-10db-4e02-97c3-604dabd68124";
